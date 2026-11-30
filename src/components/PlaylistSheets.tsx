@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, Switch, TextInput, View } from 'react-native';
-import { Check, Globe, Lock, Plus } from 'lucide-react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Keyboard, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import type { File } from 'expo-file-system';
+import { Check, Globe, ImagePlus, Lock, Plus, X } from 'lucide-react-native';
 import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';
 import { refreshPlaylistQueries } from '@/api/blac/playlistCache';
+import { studioApi } from '@/api/blac/studio';
+import { choosePlaylistCover } from '@/uploads/pickCover';
 import { useMyPlaylistsFor } from '@/api/blac/queries';
 import type { Playlist, Track } from '@/domain/types';
 import { recordPlaylistAdd } from '@/stats/signals';
@@ -16,6 +19,7 @@ import { PlaylistCover } from './PlaylistCover';
 import { Text } from './Text';
 
 const visibilityText = (isPublic: boolean) => (isPublic ? 'Public' : 'Private');
+const COVER = 96;
 
 function Field({
   value,
@@ -80,16 +84,33 @@ function PlaylistForm({
   const [isPublic, setIsPublic] = useState(playlist?.isPublic ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A cover chosen now but not saved yet; `removing` takes the saved one off.
+  const [picked, setPicked] = useState<File | null>(null);
+  const [removing, setRemoving] = useState(false);
+  // The server draws a four-picture cover for a playlist with none of its own: that one cannot be removed.
+  const ownCover = !!playlist?.artworkUrl && !playlist.artworkUrl.includes('/media/mosaic/');
+  const showsCover = !!picked || (ownCover && !removing);
   const canSave = name.trim().length > 0 && !busy;
 
   const save = async () => {
     if (!canSave) return;
     setBusy(true);
     setError(null);
+    Keyboard.dismiss();
     try {
-      const saved = playlist
-        ? await blacApi.updatePlaylist(playlist.id, { name, description, isPublic })
+      // The picture goes up first: if it cannot, nothing is made or changed, and Create can simply be tried again.
+      const coverImageId = picked ? await studioApi.uploadCover(picked) : removing ? '' : undefined;
+      let saved = playlist
+        ? await blacApi.updatePlaylist(playlist.id, { name, description, isPublic, ...(coverImageId !== undefined ? { coverImageId } : {}) })
         : await blacApi.createPlaylist({ name, description, isPublic });
+      if (!playlist && coverImageId) {
+        try {
+          saved = await blacApi.updatePlaylist(saved.id, { coverImageId });
+        } catch {
+          // The playlist is made: say so rather than make a second one on trying again.
+          showToast("Playlist made, but the cover couldn't be added. Edit it to try again.");
+        }
+      }
       refreshPlaylistQueries(saved.id);
       haptics.success();
       dismiss(() => onDone?.(saved));
@@ -98,6 +119,15 @@ function PlaylistForm({
       haptics.error();
       setBusy(false);
     }
+  };
+
+  const pickCover = async () => {
+    Keyboard.dismiss();
+    const file = await choosePlaylistCover();
+    if (!file) return;
+    setPicked(file);
+    setRemoving(false);
+    setError(null);
   };
 
   const confirmDelete = () => {
@@ -123,9 +153,76 @@ function PlaylistForm({
   };
 
   return (
-    <View style={{ paddingHorizontal: 20, gap: 14 }}>
-      <Text variant="title">{playlist ? 'Edit playlist' : 'New playlist'}</Text>
-      <Field value={name} onChangeText={setName} placeholder="Playlist name" autoFocus={!playlist} maxLength={100} />
+    // Scrolls, so everything can be reached with the keyboard up.
+    <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14 }} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>
+          {playlist ? 'Edit playlist' : 'New playlist'}
+        </Text>
+        <Pressable
+          onPress={() => {
+            haptics.select();
+            Keyboard.dismiss();
+            dismiss();
+          }}
+          disabled={busy}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, opacity: busy ? 0.4 : pressed ? 0.7 : 1 })}
+        >
+          <X size={19} color={colors.text} />
+        </Pressable>
+      </View>
+
+      {/* The square cover */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Pressable
+          onPress={() => void pickCover()}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={showsCover ? 'Change cover art' : 'Add cover art'}
+          style={({ pressed }) => ({ width: COVER, height: COVER, borderRadius: radius.card, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, opacity: pressed ? 0.75 : 1 })}
+        >
+          {picked ? (
+            <Image source={{ uri: picked.uri }} style={{ width: COVER, height: COVER }} resizeMode="cover" />
+          ) : playlist && !removing && (playlist.artworkUrl || playlist.artworkUrls.length > 0) ? (
+            <PlaylistCover playlist={playlist} size={COVER} />
+          ) : (
+            <ImagePlus size={28} color={colors.textSecondary} />
+          )}
+        </Pressable>
+        <View style={{ flex: 1, gap: 8 }}>
+          <Text variant="caption" color="textSecondary">
+            A square picture from your photos. Optional: without one, Blac uses the songs&apos; covers.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 18 }}>
+            <Pressable onPress={() => void pickCover()} disabled={busy} hitSlop={8} accessibilityRole="button">
+              <Text variant="bodyStrong" color="accent">
+                {showsCover ? 'Change' : 'Add cover'}
+              </Text>
+            </Pressable>
+            {showsCover ? (
+              <Pressable
+                onPress={() => {
+                  haptics.select();
+                  if (picked) setPicked(null);
+                  else setRemoving(true);
+                }}
+                disabled={busy}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text variant="bodyStrong" color="danger">
+                  Remove
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
+
+      <Field value={name} onChangeText={setName} placeholder="Playlist name" maxLength={100} />
       <Field value={description} onChangeText={setDescription} placeholder="Description (optional)" multiline maxLength={500} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 }}>
@@ -180,7 +277,7 @@ function PlaylistForm({
           </Text>
         </Pressable>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
 

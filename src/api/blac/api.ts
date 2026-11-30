@@ -95,7 +95,8 @@ export interface BlacApi {
   /** Makes a playlist. It is private unless `isPublic` is true. */
   createPlaylist(input: { name: string; description?: string; isPublic?: boolean }): Promise<Playlist>;
   /** Changes a playlist the user owns. Only the fields given change; empty text clears the description. */
-  updatePlaylist(id: string, patch: { name?: string; description?: string; isPublic?: boolean }): Promise<Playlist>;
+  /** `coverImageId` is a finished picture uploaded with purpose "cover"; an empty string takes the cover off. */
+  updatePlaylist(id: string, patch: { name?: string; description?: string; isPublic?: boolean; coverImageId?: string }): Promise<Playlist>;
   deletePlaylist(id: string): Promise<void>;
   addToPlaylist(playlistId: string, trackId: string): Promise<void>;
   removeFromPlaylist(playlistId: string, itemId: string): Promise<void>;

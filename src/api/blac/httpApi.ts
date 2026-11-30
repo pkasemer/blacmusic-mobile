@@ -585,6 +585,7 @@ export const httpApi: BlacApi = {
           ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
           ...(patch.description !== undefined ? { description: patch.description.trim() } : {}),
           ...(patch.isPublic !== undefined ? { isPublic: patch.isPublic } : {}),
+          ...(patch.coverImageId !== undefined ? { coverImageId: patch.coverImageId } : {}),
         },
       }),
     ),

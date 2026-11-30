@@ -48,4 +48,9 @@ function choosePicture(title: string): Promise<File | null> {
 }
 
 export const chooseCover = () => choosePicture('Cover art');
+/** A playlist cover comes from Photos, whose crop step makes it square. */
+export function choosePlaylistCover(): Promise<File | null> {
+  haptics.select();
+  return fromPhotos();
+}
 export const chooseAvatar = () => choosePicture('Profile picture');
