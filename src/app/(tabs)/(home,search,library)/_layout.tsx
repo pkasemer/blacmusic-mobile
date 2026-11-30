@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { useTheme } from '@/theme';
+import { HEADER_TITLE_STYLE } from '@/theme/fonts';
 
 /** Pages that open on top of a tab's own screen. They live inside the tab, so the tab bar and mini player stay. */
 const DETAIL_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'podcast/[id]', 'playlist/[id]', 'more/[list]', 'mix/[id]'];
@@ -40,6 +41,7 @@ export default function TabStackLayout({ segment }: { segment?: string }) {
         headerShown: DETAIL_PAGES.includes(route.name),
         // Just the back arrow, with no "Back" or previous-screen text next to it.
         headerBackButtonDisplayMode: 'minimal',
+        headerTitleStyle: HEADER_TITLE_STYLE,
         contentStyle: { backgroundColor: colors.bg },
         // The native header draws with the system's light colours unless told otherwise.
         headerUserInterfaceStyle: isDark ? 'dark' : 'light',

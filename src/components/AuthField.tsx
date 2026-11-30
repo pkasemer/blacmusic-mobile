@@ -59,7 +59,7 @@ export function AuthField({
           }}
           style={[
             {
-              ...fontStyle('rounded', '400'),
+              ...fontStyle('400'),
               flex: 1,
               fontSize: 17,
               color: '#FFFFFF',

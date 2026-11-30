@@ -152,7 +152,7 @@ export default function SetupScreen() {
                 textContentType="name"
                 maxLength={50}
                 keyboardAppearance="dark"
-                style={{ ...fontStyle('rounded', '500'), fontSize: 18, color: ON_BRAND.text, height: 56, paddingHorizontal: 20, borderRadius: radius.pill, borderWidth: 1, borderColor: ON_BRAND.line, backgroundColor: ON_BRAND.card }}
+                style={{ ...fontStyle('500'), fontSize: 18, color: ON_BRAND.text, height: 56, paddingHorizontal: 20, borderRadius: radius.pill, borderWidth: 1, borderColor: ON_BRAND.line, backgroundColor: ON_BRAND.card }}
               />
               {nameError ? (
                 <Text variant="caption" color="textSecondary">

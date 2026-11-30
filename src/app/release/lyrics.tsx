@@ -139,7 +139,7 @@ function LyricsEditorScreen() {
               style={{
                 minHeight: 320,
                 textAlignVertical: 'top',
-                ...fontStyle('rounded', '400'),
+                ...fontStyle('400'),
                 fontSize: 16,
                 lineHeight: 23,
                 color: colors.text,

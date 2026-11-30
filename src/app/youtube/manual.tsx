@@ -104,7 +104,7 @@ export default function ManualSongsScreen() {
   }
 
   const input = {
-    ...fontStyle('rounded', '400'),
+    ...fontStyle('400'),
     fontSize: 16,
     color: colors.text,
     borderWidth: 1,

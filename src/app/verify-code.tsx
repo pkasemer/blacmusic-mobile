@@ -167,7 +167,7 @@ export default function VerifyCodeScreen() {
                     }}
                   >
                     {/* The line height must grow with the size, or the digit is cut. Very large text settings stop at what fits the box. */}
-                    <Text maxFontSizeMultiplier={1.3} style={{ ...fontStyle('rounded', '600'), fontSize: 28, lineHeight: 36, color: '#FFFFFF' }}>
+                    <Text maxFontSizeMultiplier={1.3} style={{ ...fontStyle('600'), fontSize: 28, lineHeight: 36, color: '#FFFFFF' }}>
                       {code[i] ?? ''}
                     </Text>
                   </View>

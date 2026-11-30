@@ -2,6 +2,7 @@ import { Pressable } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useTheme } from '@/theme';
+import { HEADER_TITLE_STYLE } from '@/theme/fonts';
 import { withStudioGuard } from '@/components/SuspendedStudio';
 
 /** The YouTube import flow: connect, choose songs, then follow the transfer. One modal with its own back button. */
@@ -15,6 +16,7 @@ function YouTubeLayout() {
         headerTintColor: colors.text,
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
+        headerTitleStyle: HEADER_TITLE_STYLE,
         contentStyle: { backgroundColor: colors.bg },
         headerRight: () => (
           <Pressable onPress={() => router.dismissAll()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">

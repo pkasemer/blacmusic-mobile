@@ -82,7 +82,7 @@ function OptionButton({
       })}
     >
       {busy ? <ActivityIndicator color={tone === 'light' ? '#3C4043' : colors.text} /> : icon}
-      <Text variant="bodyStrong" style={{ ...fontStyle('rounded', '600'), fontSize: 16, color: tone === 'light' ? '#3C4043' : colors.text }}>
+      <Text variant="bodyStrong" style={{ ...fontStyle('600'), fontSize: 16, color: tone === 'light' ? '#3C4043' : colors.text }}>
         {label}
       </Text>
     </Pressable>

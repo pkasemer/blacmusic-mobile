@@ -41,7 +41,7 @@ export function OfflineSearch() {
           autoCorrect={false}
           returnKeyType="search"
           accessibilityLabel="Search your downloads"
-          style={{ flex: 1, ...fontStyle('rounded', '400'), fontSize: 16, color: colors.text, paddingVertical: 0 }}
+          style={{ flex: 1, ...fontStyle('400'), fontSize: 16, color: colors.text, paddingVertical: 0 }}
         />
         {query.length > 0 ? (
           <Pressable

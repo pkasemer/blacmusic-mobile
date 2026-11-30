@@ -3,6 +3,7 @@ import { MiniPlayerAccessory } from '@/components/MiniPlayerAccessory';
 import { useIsArtist } from '@/store/artistStore';
 import { useMusicStore } from '@/store/musicStore';
 import { useTheme } from '@/theme';
+import { FONT_FAMILIES } from '@/theme/fonts';
 import { hasBottomAccessory } from '@/utils/platform';
 
 /**
@@ -20,6 +21,7 @@ export default function TabsLayout() {
       backgroundColor={colors.bg}
       indicatorColor={colors.primarySoft}
       minimizeBehavior="onScrollDown"
+      labelStyle={{ fontFamily: FONT_FAMILIES['500'] }}
     >
       {hasBottomAccessory && hasMusic ? (
         <NativeTabs.BottomAccessory>

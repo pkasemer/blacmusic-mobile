@@ -55,7 +55,7 @@ function AvatarBase({ url, name, size }: Props) {
       ) : (
         <Text
           variant="title"
-          style={{ ...fontStyle('rounded', '700'), fontSize: size * 0.38, lineHeight: size * 0.5, color: colors.accent }}
+          style={{ ...fontStyle('700'), fontSize: size * 0.38, lineHeight: size * 0.5, color: colors.accent }}
         >
           {initialsOf(name)}
         </Text>

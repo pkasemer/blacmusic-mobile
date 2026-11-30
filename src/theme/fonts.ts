@@ -1,41 +1,28 @@
-import type { TextStyle } from 'react-native';
-
 /**
- * Typography roles, loaded from the `.otf` files in `assets/fonts`:
- * - `display`: SF Pro Display — large titles.
- * - `rounded`: SF Pro Rounded — everything else.
- *
- * A missing file just falls back to the platform system font (SF Pro on iOS), so removing a
- * file never breaks the bundle.
+ * DM Sans (Colophon Foundry and others, SIL Open Font License), the same on iPhone and Android. Only the weights the
+ * app uses are bundled.
  */
-export type FontRole = 'display' | 'rounded';
-export type FontWeight = '400' | '500' | '600' | '700';
+import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
+import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
+import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
+import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
+import { DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans/800ExtraBold';
+import type { TextStyle } from 'react-native';
+import { FONT_FAMILIES, type FontWeight } from './fontWeights';
 
-const FAMILY: Record<FontRole, string> = { display: 'SFProDisplay', rounded: 'SFProRounded' };
-const WEIGHT_NAME: Record<FontWeight, string> = {
-  '400': 'Regular',
-  '500': 'Medium',
-  '600': 'Semibold',
-  '700': 'Bold',
+export { FONT_FAMILIES, withFontFile, type FontWeight } from './fontWeights';
+
+/** Feed this to `useFonts`. */
+export const fontSources = {
+  [FONT_FAMILIES['400']]: DMSans_400Regular,
+  [FONT_FAMILIES['500']]: DMSans_500Medium,
+  [FONT_FAMILIES['600']]: DMSans_600SemiBold,
+  [FONT_FAMILIES['700']]: DMSans_700Bold,
+  [FONT_FAMILIES['800']]: DMSans_800ExtraBold,
 };
 
-// An empty match is fine, so a missing font never fails the build.
-const context = require.context(
-  '../../assets/fonts',
-  false,
-  /SF-Pro-(Rounded|Display)-(Regular|Medium|Semibold|Bold)\.(otf|ttf)$/,
-);
+/** The style for text of a weight, for text boxes and anything else that is not the app's `Text`. */
+export const fontStyle = (weight: FontWeight): Pick<TextStyle, 'fontFamily'> => ({ fontFamily: FONT_FAMILIES[weight] });
 
-/** `{ 'SFProRounded-Bold': <asset>, … }` for every font file found; feed this to `useFonts`. */
-export const fontSources: Record<string, number> = {};
-context.keys().forEach((key) => {
-  const match = key.match(/SF-Pro-(Rounded|Display)-(\w+)\.(?:otf|ttf)$/);
-  if (match) fontSources[`SFPro${match[1]}-${match[2]}`] = context(key);
-});
-
-/** Style for a role + weight. Falls back to the system font at that weight. */
-export function fontStyle(role: FontRole, weight: FontWeight): Pick<TextStyle, 'fontFamily' | 'fontWeight'> {
-  const family = `${FAMILY[role]}-${WEIGHT_NAME[weight]}`;
-  if (fontSources[family]) return { fontFamily: family };
-  return { fontWeight: weight };
-}
+/** For the titles of the system's own navigation headers. */
+export const HEADER_TITLE_STYLE = { fontFamily: FONT_FAMILIES['600'] } as const;

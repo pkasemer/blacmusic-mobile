@@ -43,7 +43,7 @@ import { statusBarOptions } from '@/theme/statusBar';
 import { useMusicStore } from '@/store/musicStore';
 import { useTheme } from '@/theme';
 import { applyScheme } from '@/theme/scheme';
-import { fontSources } from '@/theme/fonts';
+import { fontSources, HEADER_TITLE_STYLE } from '@/theme/fonts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -127,6 +127,7 @@ function AppShell() {
       <Stack
         screenOptions={{
           headerShown: false,
+          headerTitleStyle: HEADER_TITLE_STYLE,
           contentStyle: { backgroundColor: inApp ? colors.bg : 'transparent' },
           // White over the black first screens, the full player (dark in both themes) and the dark theme.
           ...statusBarOptions(!inApp || playerOpen || isDark),
@@ -170,8 +171,9 @@ function AppShell() {
 }
 
 export default function RootLayout() {
-  // SF Pro Display + Rounded from assets/fonts (a missing file falls back to the system font).
-  const [fontsLoaded] = useFonts(fontSources);
+  // DM Sans. If it cannot be loaded the app still opens, in the phone's own font.
+  const [loaded, fontError] = useFonts(fontSources);
+  const fontsLoaded = loaded || !!fontError;
   const hydrated = useStoresHydrated();
   const ready = fontsLoaded && hydrated;
 

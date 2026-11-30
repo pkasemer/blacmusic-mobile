@@ -193,7 +193,7 @@ function OnlineSearch() {
             returnKeyType="search"
             onSubmitEditing={dismissKeyboard}
             accessibilityLabel="Search"
-            style={{ flex: 1, ...fontStyle('rounded', '400'), fontSize: 16, color: colors.text, paddingVertical: 0 }}
+            style={{ flex: 1, ...fontStyle('400'), fontSize: 16, color: colors.text, paddingVertical: 0 }}
           />
           {query.length > 0 ? (
             <Pressable

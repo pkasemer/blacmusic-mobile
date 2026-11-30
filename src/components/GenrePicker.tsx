@@ -108,7 +108,7 @@ export function GenrePicker({
               autoCapitalize="none"
               autoCorrect={false}
               clearButtonMode="while-editing"
-              style={{ flex: 1, ...fontStyle('rounded', '400'), fontSize: 16, color: colors.text, paddingVertical: 12 }}
+              style={{ flex: 1, ...fontStyle('400'), fontSize: 16, color: colors.text, paddingVertical: 12 }}
             />
           </View>
 

@@ -1,22 +1,22 @@
 import { useContext } from 'react';
-import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
-import { fontStyle } from '@/theme/fonts';
+import { StyleSheet, Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
+import { fontStyle, withFontFile } from '@/theme/fonts';
 import { useTheme, type Colors } from '@/theme';
 import { InkContext } from '@/theme/ink';
 
-/** Big titles use SF Pro Display; everything else uses SF Pro Rounded. */
+/** The type scale. Large titles are set a little tighter, as DM Sans asks at size; small capitals a little looser. */
 const variants = {
-  display: { ...fontStyle('display', '700'), fontSize: 32, lineHeight: 40, letterSpacing: 0.3 },
-  title: { ...fontStyle('display', '600'), fontSize: 22, lineHeight: 29, letterSpacing: 0.2 },
-  headline: { ...fontStyle('rounded', '600'), fontSize: 16, lineHeight: 22 },
-  body: { ...fontStyle('rounded', '400'), fontSize: 15, lineHeight: 22 },
-  bodyStrong: { ...fontStyle('rounded', '500'), fontSize: 15, lineHeight: 22 },
-  caption: { ...fontStyle('rounded', '500'), fontSize: 12.5, lineHeight: 17 },
+  display: { ...fontStyle('700'), fontSize: 32, lineHeight: 40, letterSpacing: -0.6 },
+  title: { ...fontStyle('700'), fontSize: 22, lineHeight: 29, letterSpacing: -0.3 },
+  headline: { ...fontStyle('600'), fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
+  body: { ...fontStyle('400'), fontSize: 15, lineHeight: 22 },
+  bodyStrong: { ...fontStyle('600'), fontSize: 15, lineHeight: 22 },
+  caption: { ...fontStyle('500'), fontSize: 12.5, lineHeight: 17 },
   label: {
-    ...fontStyle('rounded', '700'),
+    ...fontStyle('700'),
     fontSize: 11,
     lineHeight: 15,
-    letterSpacing: 1.4,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
 } satisfies Record<string, TextStyle>;
@@ -42,5 +42,6 @@ export function Text({ variant = 'body', color = 'text', style, ...rest }: Props
           : ink && color === 'accent'
             ? ink.accent
             : colors[color];
-  return <RNText {...rest} style={[variants[variant], { color: resolved }, style]} />;
+  // A `fontWeight` asked for anywhere becomes the DM Sans file of that weight.
+  return <RNText {...rest} style={withFontFile(StyleSheet.flatten([variants[variant], { color: resolved }, style]) as TextStyle)} />;
 }

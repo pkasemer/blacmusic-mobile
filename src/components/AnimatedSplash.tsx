@@ -108,6 +108,6 @@ const styles = StyleSheet.create({
     marginTop: LOGO_SIZE / 2 + 26,
     flexDirection: 'row',
   },
-  word: { ...fontStyle('display', '600'), fontSize: 22, color: '#FFFFFF' },
+  word: { ...fontStyle('600'), fontSize: 22, color: '#FFFFFF' },
   music: { color: MUTED },
 });

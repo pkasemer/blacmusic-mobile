@@ -153,7 +153,7 @@ function ItemRow({
               onSubmitEditing={() => void saveTitle()}
               accessibilityLabel="Song title"
               style={{
-                ...fontStyle('rounded', '600'),
+                ...fontStyle('600'),
                 fontSize: 16,
                 color: colors.text,
                 borderWidth: 1,

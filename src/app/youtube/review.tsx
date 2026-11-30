@@ -291,7 +291,7 @@ export default function YouTubeReviewScreen() {
                   placeholderTextColor={colors.textTertiary}
                   maxLength={200}
                   style={{
-                    ...fontStyle('rounded', '400'),
+                    ...fontStyle('400'),
                     fontSize: 16,
                     color: colors.text,
                     borderWidth: 1,

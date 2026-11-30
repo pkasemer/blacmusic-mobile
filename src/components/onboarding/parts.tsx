@@ -243,7 +243,7 @@ export function SearchField({ value, onChange, placeholder }: { value: string; o
         autoCorrect={false}
         returnKeyType="search"
         keyboardAppearance={c.keyboard}
-        style={{ flex: 1, ...fontStyle('rounded', '400'), fontSize: 16, color: c.text, paddingVertical: 0 }}
+        style={{ flex: 1, ...fontStyle('400'), fontSize: 16, color: c.text, paddingVertical: 0 }}
       />
       {value ? (
         <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
