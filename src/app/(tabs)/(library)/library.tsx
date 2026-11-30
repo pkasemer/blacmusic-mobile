@@ -9,6 +9,10 @@ import { formatBytes } from '@/cache/imageCache';
 import { Artwork } from '@/components/Artwork';
 import { GradientCard, GradientSurface } from '@/components/GradientCard';
 import { PlayAllBar } from '@/components/PlayAllBar';
+import { DownloadGroupCard } from '@/components/offline/DownloadGroupCard';
+import { useOfflineItems } from '@/components/offline/useOfflineItems';
+import { groupByArtist, groupByRelease } from '@/domain/offline';
+import { Chip } from '@/components/Chip';
 import { PlaylistCover } from '@/components/PlaylistCover';
 import { PlaylistFormSheet } from '@/components/PlaylistSheets';
 import { ScreenState } from '@/components/ScreenState';
@@ -139,8 +143,11 @@ function PlaylistRow({ playlist, onPress }: { playlist: Playlist; onPress: () =>
 
 function DownloadRow({ entry, onPlay, onMore }: { entry: DownloadItem; onPlay: () => void; onMore?: () => void }) {
   const { colors } = useTheme();
-  const status =
-    entry.state === 'done'
+  const [openedAt] = useState(() => Date.now());
+  const expired = entry.state === 'done' && entry.expiresAt !== null && entry.expiresAt < openedAt;
+  const status = expired
+    ? 'Expired · remove and download again'
+    : entry.state === 'done'
       ? entry.sizeBytes
         ? formatBytes(entry.sizeBytes)
         : 'Downloaded'
@@ -213,6 +220,12 @@ export default function LibraryScreen() {
   const doneEntries = useMemo(() => downloadEntries.filter((d) => d.state === 'done'), [downloadEntries]);
   const playableDownloads = useMemo(() => doneEntries.map((d) => d.item), [doneEntries]);
   const usedBytes = doneEntries.reduce((sum, d) => sum + (d.sizeBytes ?? 0), 0);
+  const [downloadView, setDownloadView] = useState<'songs' | 'artists' | 'releases'>('songs');
+  const offlineReady = useOfflineItems();
+  const downloadGroups = useMemo(
+    () => (downloadView === 'artists' ? groupByArtist(offlineReady) : downloadView === 'releases' ? groupByRelease(offlineReady) : []),
+    [downloadView, offlineReady],
+  );
 
   const confirmRemoveAll = () => {
     haptics.warning();
@@ -318,6 +331,13 @@ export default function LibraryScreen() {
           </Pressable>
         </View>
       ) : null}
+      {segment === 'downloads' && downloadEntries.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20 }}>
+          <Chip label="Songs" selected={downloadView === 'songs'} onPress={() => setDownloadView('songs')} />
+          <Chip label="Artists" selected={downloadView === 'artists'} onPress={() => setDownloadView('artists')} />
+          <Chip label="Albums & singles" selected={downloadView === 'releases'} onPress={() => setDownloadView('releases')} />
+        </View>
+      ) : null}
       {segment === 'playlists' ? null : (
         <PlayAllBar
           items={segment === 'downloads' ? playableDownloads : songList}
@@ -378,6 +398,19 @@ export default function LibraryScreen() {
               <ScreenState kind="empty" title="No likes yet" message="Tap the heart on a song or episode to keep it here." />
             )
           }
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={contentStyle}
+          refreshControl={refreshControl}
+          showsVerticalScrollIndicator={false}
+        />
+      ) : downloadView !== 'songs' && downloadEntries.length > 0 ? (
+        <FlatList
+          key={downloadView}
+          data={downloadGroups}
+          keyExtractor={(group) => group.key}
+          renderItem={({ item }) => <DownloadGroupCard group={item} round={downloadView === 'artists'} onMore={(track) => menu.open(track)} />}
+          ListHeaderComponent={header}
+          ListEmptyComponent={<ScreenState kind="empty" title="Nothing ready yet" message="Downloads appear here once they have finished." />}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={contentStyle}
           refreshControl={refreshControl}

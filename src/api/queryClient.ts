@@ -1,6 +1,6 @@
 import { AppState, Platform } from 'react-native';
 import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
-import { useNetworkStore } from '@/network/network';
+import { isOffline, useNetworkStore } from '@/network/network';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -13,7 +13,7 @@ export const queryClient = new QueryClient({
 
 // Pause queries while offline and refetch stale ones when the connection comes back.
 onlineManager.setEventListener((setOnline) =>
-  useNetworkStore.subscribe((state) => setOnline(state.online !== false)),
+  useNetworkStore.subscribe((state) => setOnline(!isOffline(state))),
 );
 
 /** Let TanStack Query know when the app returns to the foreground. */

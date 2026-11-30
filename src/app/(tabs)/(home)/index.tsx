@@ -13,6 +13,8 @@ import { PlaylistCover } from '@/components/PlaylistCover';
 import { ScreenState } from '@/components/ScreenState';
 import { YourSoundSheet } from '@/components/YourSoundSheet';
 import { HomeSkeleton } from '@/components/Skeleton';
+import { OfflineHome } from '@/components/offline/OfflineHome';
+import { useIsOffline } from '@/network/network';
 import { TabScreen } from '@/components/TabScreen';
 import { Text } from '@/components/Text';
 import type { Playable, Track } from '@/domain/types';
@@ -37,6 +39,7 @@ function tracksInOrder(ids: string[], items: Playable[] | undefined): Track[] {
 }
 
 export default function HomeScreen() {
+  const offline = useIsOffline();
   const insets = useSafeAreaInsets();
   const refreshControl = usePullToRefresh(refreshMusic);
   const playlists = usePlaylists();
@@ -206,6 +209,15 @@ export default function HomeScreen() {
     void artists.refetch();
     void albums.refetch();
   };
+
+  // With no connection, Home is what is on the phone.
+  if (offline) {
+    return (
+      <TabScreen>
+        <OfflineHome />
+      </TabScreen>
+    );
+  }
 
   return (
     <TabScreen>

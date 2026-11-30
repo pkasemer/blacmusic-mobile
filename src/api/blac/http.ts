@@ -48,6 +48,13 @@ function buildUrl(path: string, query?: RequestOptions['query']) {
   return `${API_URL}${path}${params ? `?${params}` : ''}`;
 }
 
+let unreachableListener: (() => void) | null = null;
+
+/** Told whenever a request cannot get through at all, so the app can check whether it is offline. */
+export function setUnreachableListener(listener: (() => void) | null) {
+  unreachableListener = listener;
+}
+
 async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -66,6 +73,7 @@ async function send(path: string, options: RequestOptions, token: string | null)
     });
   } catch (error) {
     if (options.signal?.aborted) throw error;
+    unreachableListener?.();
     throw new ApiError(0, 'network', "Can't reach Blac right now. Check your connection and try again.");
   } finally {
     clearTimeout(timer);

@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { blacApi } from '@/api/blac';
+import { cacheImage } from '@/cache/imageCache';
 import type { DownloadItem, Playable } from '@/domain/types';
 import { useDownloadStore } from '@/store/downloadStore';
 import { haptics } from '@/utils/haptics';
@@ -97,6 +98,8 @@ async function run(item: Playable) {
       sizeBytes: Number(file.size ?? info.sizeBytes ?? 0) || null,
       expiresAt: info.licenceExpiresAt,
     });
+    // The cover too, so it shows without a connection.
+    if (item.artworkUrl) void cacheImage(item.artworkUrl);
     haptics.success();
   } catch {
     // A cancelled download is removed by `cancelDownload`; anything else can be retried by the user.

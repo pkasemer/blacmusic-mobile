@@ -13,6 +13,8 @@ import { Avatar } from '@/components/Avatar';
 import { AlbumShelf } from '@/components/MusicShelf';
 import { PlaylistCover } from '@/components/PlaylistCover';
 import { ScreenState } from '@/components/ScreenState';
+import { OfflineSearch } from '@/components/offline/OfflineSearch';
+import { useIsOffline } from '@/network/network';
 import { SearchResultRow } from '@/components/SearchResultRow';
 import { TrackRowsSkeleton } from '@/components/Skeleton';
 import { TabScreen } from '@/components/TabScreen';
@@ -108,6 +110,17 @@ function RecentSection({ onOpen }: { onOpen: (kind: RecentKind, id: string) => v
 const CHART_SIZE = 6;
 
 export default function SearchScreen() {
+  // With no connection, search looks through the downloads instead.
+  return useIsOffline() ? (
+    <TabScreen>
+      <OfflineSearch />
+    </TabScreen>
+  ) : (
+    <OnlineSearch />
+  );
+}
+
+function OnlineSearch() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const refreshControl = usePullToRefresh(refreshMusic);
