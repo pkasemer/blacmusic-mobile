@@ -13,6 +13,7 @@ import { keepPlaybackOnPhone, loadedUpTo } from '../../../modules/blac-audio-buf
 import { cancelPreload, clearPreloads, fileIsThere, isPreloadFile, preloadedUri, startPreload } from './preload';
 import { fetchMix, rememberMix } from './mixData';
 import { emitPlayerEvent } from './playerEvents';
+import { createSkipRun, swapUpcoming } from './skipRun';
 import type { PlaybackSource } from './source';
 import { nextSweeper, playSweeperAudio, type SweeperAudio } from './sweeper';
 import { createSongCounter, isDue, placeAfter } from './sweeperRules';
@@ -82,6 +83,12 @@ let queueEnded = false;
 let switching = false;
 /** What each entry was given to the native player as: a stream link, or a file on the phone. */
 const nativeUri = new WeakMap<Playable, string>();
+
+const skips = createSkipRun<Track>();
+/** Bumped when another list is chosen, so a new mix still on its way is not put into it. */
+let listSeq = 0;
+/** A new mix is being chosen. */
+let choosingAgain = false;
 
 /** The sweeper being played, if one is. */
 let sweeperAudio: SweeperAudio | null = null;
@@ -176,8 +183,13 @@ export function playerPosition(): { positionSec: number; playing: boolean } | nu
 function arrivedAt(index: number) {
   const state = useMusicStore.getState();
   if (!state.active || index === state.index) return;
-  countIf(songs.left());
+  const left = state.queue[state.index];
+  const hadCounted = !!left && songs.hasCounted(left);
+  const justFinished = songs.left();
+  countIf(justFinished);
+  const forward = index > state.index;
   state.set({ index, waiting: stillWaiting(state.queue, index, state.waiting) });
+  if (forward && left) movedOn(left, hadCounted || justFinished);
   const item = state.queue[index];
   if (item) playlist?.updateLockScreenMetadata(metadataFor(item));
   if (reloadIfFileGone()) return;
@@ -592,6 +604,8 @@ function load(...args: Parameters<typeof startQueue>) {
 export function playQueue(items: Playable[], startIndex = 0, options: { shuffle?: boolean; source?: PlaybackSource; positionSec?: number } = {}) {
   if (items.length === 0 || waitingForSweeper()) return;
   emitPlayerEvent({ type: 'leaving', reason: 'replaced' });
+  listSeq++;
+  skips.reset();
   switching = true;
   const state = useMusicStore.getState();
   const shuffle = options.shuffle ?? state.shuffle;
@@ -641,6 +655,8 @@ export function playMix(reference: Track, tracks: Track[]) {
   const queued = queuedAhead(state.queue, state.index, state.waiting);
   const rest = tracks.filter((t) => t.id !== current.id);
   haptics.medium();
+  listSeq++;
+  skips.reset();
   state.set({
     queue: [...state.queue.slice(0, state.index + 1), ...queued, ...rest],
     originalQueue: [current, ...rest],
@@ -706,6 +722,69 @@ async function keepGoing() {
     autoplayRetryAt = Date.now() + AUTOPLAY_RETRY_MS;
   } finally {
     if (asked === session) useMusicStore.getState().set({ findingMore: false });
+  }
+}
+
+/** A song of a mix, or one autoplay added: not one the listener picked or queued. */
+function chosenByApp(entry: Playable): entry is Track {
+  const { autoplay, source, originalQueue } = useMusicStore.getState();
+  return isSong(entry) && (autoplay.has(entry) || (source?.type === 'mix' && entry.id !== source.id && originalQueue.includes(entry)));
+}
+
+/** The listener moved forward from `entry`. If they keep passing over what the app chose, it chooses again. */
+function movedOn(entry: Playable, stayed: boolean) {
+  if (!chosenByApp(entry)) return;
+  const again = skips.movedOn(entry, stayed);
+  if (!again) return;
+  const { autoplay, source, originalQueue } = useMusicStore.getState();
+  const mixOf = source?.type === 'mix' ? originalQueue.find((x): x is Track => isSong(x) && x.id === source.id) : undefined;
+  // Based on a song they did stay with; with none, on what the passed-over songs were chosen from.
+  void chooseAgain(again.stayedWith ?? autoplay.get(entry) ?? mixOf ?? entry);
+}
+
+/**
+ * Swaps the app's songs still to come for a new mix based on `basis`, without touching the playing song. If none can
+ * be had, the queue stays as it is.
+ */
+async function chooseAgain(basis: Track) {
+  const toReplace = () => {
+    const { active, queue, index, repeat, waiting } = useMusicStore.getState();
+    // With repeat on, the listener wants this list again. With nothing to replace, autoplay carries on at the end.
+    if (!active || repeat !== 'off') return new Set<Playable>();
+    return new Set(queue.slice(index + 1).filter((x) => !waiting.has(x) && chosenByApp(x)));
+  };
+  if (choosingAgain || toReplace().size === 0) return;
+  choosingAgain = true;
+  const asked = session;
+  const list = listSeq;
+  const stillWanted = () => asked === session && list === listSeq;
+  try {
+    const mix = await fetchMix(basis, 'autoplay', useMusicStore.getState().queue.map((x) => x.id));
+    // Copies of their own, so they are told apart from the same songs elsewhere.
+    const entries = mix.tracks.map((t) => ({ ...t }));
+    const sources = await Promise.all(entries.map(resolveOrNull));
+    await loadSettled();
+    if (!stillWanted()) return;
+    catchUp();
+    const old = toReplace();
+    const found = entries.filter((_, i) => sources[i] !== null);
+    if (old.size === 0 || found.length === 0) return;
+    rememberMix({ reference: basis, tracks: found });
+    const state = useMusicStore.getState();
+    const autoplay = new Map(state.autoplay);
+    old.forEach((entry) => autoplay.delete(entry));
+    found.forEach((entry) => autoplay.set(entry, basis));
+    state.set({
+      queue: swapUpcoming(state.queue, state.index, (entry) => old.has(entry), found),
+      originalQueue: [...state.originalQueue.filter((entry) => !old.has(entry)), ...found],
+      autoplay,
+    });
+    matchUpcoming();
+    showToast(`New mix: songs like “${basis.title}” are up next`);
+  } catch {
+    // No connection: what is queued still plays.
+  } finally {
+    choosingAgain = false;
   }
 }
 
@@ -814,6 +893,8 @@ export function playQueueIndex(index: number) {
   if (!state.active || index < 0 || index >= state.queue.length) return;
   if (index !== state.index) emitPlayerEvent({ type: 'leaving', reason: index < state.index ? 'previous' : 'jump' });
   const target = state.queue[index];
+  const passed = index > state.index ? state.queue[state.index] : undefined;
+  const stayed = !!passed && songs.hasCounted(passed);
   const moving = index === state.index || state.waiting.has(target) ? [] : queuedAhead(state.queue, state.index, state.waiting);
   const player = getPlaylist();
   const another = index !== state.index;
@@ -838,6 +919,7 @@ export function playQueueIndex(index: number) {
     player.play();
   }
   reloadIfFileGone();
+  if (passed) movedOn(passed, stayed);
 }
 
 /**
@@ -1047,6 +1129,7 @@ export function stopMusic({ told = false }: { told?: boolean } = {}) {
   // A sweeper cut short is still due.
   dropSweeper();
   songs.reset();
+  skips.reset();
   held = false;
   const state = useMusicStore.getState();
   if (!playlist || !state.active) {
