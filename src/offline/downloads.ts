@@ -122,6 +122,16 @@ export function removeDownload(id: string) {
   haptics.light();
 }
 
+/** Stops what is downloading, leaving what has finished where it is. */
+export function stopDownloads() {
+  [...running.keys()].forEach((id) => running.get(id)?.abort());
+  waiting.length = 0;
+  const { items, patch } = store();
+  Object.values(items).forEach((d) => {
+    if (d.state === 'queued' || d.state === 'downloading') patch(d.id, { state: 'failed' });
+  });
+}
+
 export function removeAllDownloads() {
   [...running.keys()].forEach((id) => running.get(id)?.abort());
   waiting.length = 0;

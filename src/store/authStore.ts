@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { SessionEnd } from '@/auth/sessionRules';
 import { persist } from 'zustand/middleware';
 import { secureStorage } from './secureStorage';
 
@@ -20,9 +21,11 @@ interface AuthState {
   /** Epoch ms when the access token stops working. */
   accessExpiresAt: number | null;
   refreshToken: string | null;
+  /** Why the last session ended. Not saved. */
+  endedBy: SessionEnd;
   setSession: (session: { user?: AuthUser; accessToken: string; accessExpiresAt: number; refreshToken: string }) => void;
   setUser: (user: AuthUser) => void;
-  clear: () => void;
+  clear: (why?: SessionEnd) => void;
 }
 
 /** The signed-in account and its tokens. Kept in the system keychain where available. */
@@ -33,12 +36,17 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       accessExpiresAt: null,
       refreshToken: null,
+      endedBy: 'user',
       setSession: ({ user, accessToken, accessExpiresAt, refreshToken }) =>
         set((s) => ({ user: user ?? s.user, accessToken, accessExpiresAt, refreshToken })),
       setUser: (user) => set({ user }),
-      clear: () => set({ user: null, accessToken: null, accessExpiresAt: null, refreshToken: null }),
+      clear: (why = 'user') => set({ user: null, accessToken: null, accessExpiresAt: null, refreshToken: null, endedBy: why }),
     }),
-    { name: 'blac-auth', storage: secureStorage },
+    {
+      name: 'blac-auth',
+      storage: secureStorage,
+      partialize: ({ user, accessToken, accessExpiresAt, refreshToken }) => ({ user, accessToken, accessExpiresAt, refreshToken }),
+    },
   ),
 );
 

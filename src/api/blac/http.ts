@@ -1,3 +1,4 @@
+import { endForRefusal } from '@/auth/sessionRules';
 import { useAuthStore } from '@/store/authStore';
 import { API_URL } from './config';
 
@@ -119,12 +120,21 @@ function refreshAccessToken(): Promise<string | null> {
       // Offline: keep the session, the next call will try again.
       return null;
     }
+    // Signed out, or signed in afresh, while this was on its way: the answer is about a session that is over.
+    const stillThis = () => useAuthStore.getState().refreshToken === refreshToken;
     if (!response.ok) {
-      // 400 to 499 means the token is dead (used, expired or revoked); 5xx means try again later.
-      if (response.status < 500 && response.status !== 429) clear();
+      const refusal = await toApiError(response);
+      const end = endForRefusal(refusal.status, refusal.code);
+      if (end && stillThis()) clear(end);
       return null;
     }
-    const data = (await response.json()) as TokenResponse;
+    let data: TokenResponse;
+    try {
+      data = (await response.json()) as TokenResponse;
+    } catch {
+      return null; // Not the server's answer (a Wi-Fi sign-in page, say): keep the session.
+    }
+    if (!data?.refreshToken || !stillThis()) return null;
     setSession({
       accessToken: data.accessToken,
       accessExpiresAt: Date.parse(data.expiresAt),

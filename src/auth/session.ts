@@ -2,7 +2,10 @@ import { useEffect } from 'react';
 import { authApi, blacApi, USES_BACKEND } from '@/api/blac';
 import { queryClient } from '@/api/queryClient';
 import { stopMusic } from '@/audio/music/musicEngine';
-import { removeAllDownloads } from '@/offline/downloads';
+import { removeAllDownloads, stopDownloads } from '@/offline/downloads';
+import { mustRemoveKept, type SessionEnd } from '@/auth/sessionRules';
+import { useDownloadStore } from '@/store/downloadStore';
+import { showToast } from '@/store/toastStore';
 import { sendLikesWithToken } from '@/likes/likesSync';
 import { toSend } from '@/likes/likesRules';
 import { finishForSignOut, sendWithToken } from '@/stats/signals';
@@ -29,16 +32,23 @@ export async function syncAccount() {
 
 /**
  * Forgets everything tied to the account on this device: artist profile, cached lists, offline copies, and (set aside
- * for that account) likes, history, recent searches and where they stopped listening.
+ * for that account) likes, history, recent searches and where they stopped listening. When the listener did not ask to
+ * be signed out, their downloads stay for when they sign in again.
  */
-function forgetAccount(userId: string | undefined) {
+function forgetAccount(userId: string | undefined, why: SessionEnd) {
   // The song under way is recorded while it is still known whose it is.
   finishForSignOut();
   // Stop first, so nothing writes a position or a history entry after they have been put away.
   stopMusic();
   // Takes the listening events not yet sent with it: they are this person's, and are sent when they can be.
   putAwayPersonalData(userId);
-  removeAllDownloads();
+  if (why === 'rejected' && userId) {
+    stopDownloads();
+    useDownloadStore.getState().keepFor(userId);
+    showToast('You were signed out. Sign in again to get back your downloads and likes.');
+  } else {
+    removeAllDownloads();
+  }
   useArtistStore.getState().clear();
   useOnboardingStore.getState().reset();
   // What this person listened to must not be sent as the next one's.
@@ -80,10 +90,15 @@ export function useSessionSync() {
 
   useEffect(() => {
     if (!USES_BACKEND) return;
-    // Runs when the tokens disappear without the user pressing Sign out.
+    // Runs whenever the tokens disappear, by Sign out or because the server would not renew them.
     return useAuthStore.subscribe((state, previous) => {
-      if (previous.refreshToken && !state.refreshToken) forgetAccount(previous.user?.id);
-      else if (!previous.refreshToken && state.refreshToken && state.user) void bringBackPersonalData(state.user.id);
+      if (previous.refreshToken && !state.refreshToken) forgetAccount(previous.user?.id, state.endedBy);
+      else if (!previous.refreshToken && state.refreshToken && state.user) {
+        const downloads = useDownloadStore.getState();
+        if (mustRemoveKept(downloads.keptFor, state.user.id)) removeAllDownloads();
+        else downloads.keepFor(null);
+        void bringBackPersonalData(state.user.id);
+      }
     });
   }, []);
 }

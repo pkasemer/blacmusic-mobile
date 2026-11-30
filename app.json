@@ -2,7 +2,7 @@
   "expo": {
     "name": "Blac",
     "slug": "blac-music",
-    "scheme": "blac",
+    "scheme": ["blac", "blacmusic"],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

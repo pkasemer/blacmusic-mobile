@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { requireOptionalNativeModule } from 'expo';
 import { createJSONStorage, type StateStorage } from 'zustand/middleware';
 
 /**
@@ -10,24 +11,34 @@ import { createJSONStorage, type StateStorage } from 'zustand/middleware';
  */
 type SecureStoreModule = typeof import('expo-secure-store');
 
-let SecureStore: SecureStoreModule | null = null;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  SecureStore = require('expo-secure-store') as SecureStoreModule;
-  // Calling it once proves the native module is really there.
-  SecureStore.getItem('blac-probe');
-} catch {
-  SecureStore = null;
-}
+// Asked whether the build has it, not tried out: a read that fails (a locked iPhone, say) must not move the app to the
+// other storage, where there is no session to find and the listener looks signed out.
+const SecureStore: SecureStoreModule | null = requireOptionalNativeModule('ExpoSecureStore')
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    (require('expo-secure-store') as SecureStoreModule)
+  : null;
+
+/** Readable after the first unlock, so the app can be woken in the background while the phone is locked. */
+const options = () => (SecureStore ? { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK } : undefined);
+const RETRY_AFTER_MS = 400;
 
 const secureState: StateStorage = {
-  getItem: async (name) => (SecureStore ? SecureStore.getItemAsync(name) : AsyncStorage.getItem(name)),
+  getItem: async (name) => {
+    if (!SecureStore) return AsyncStorage.getItem(name);
+    try {
+      return await SecureStore.getItemAsync(name, options());
+    } catch {
+      // Tried once more; if it still cannot be read, the app opens signed out rather than staying on the splash.
+      await new Promise((done) => setTimeout(done, RETRY_AFTER_MS));
+      return SecureStore.getItemAsync(name, options()).catch(() => null);
+    }
+  },
   setItem: async (name, value) => {
-    if (SecureStore) await SecureStore.setItemAsync(name, value);
+    if (SecureStore) await SecureStore.setItemAsync(name, value, options());
     else await AsyncStorage.setItem(name, value);
   },
   removeItem: async (name) => {
-    if (SecureStore) await SecureStore.deleteItemAsync(name);
+    if (SecureStore) await SecureStore.deleteItemAsync(name, options());
     else await AsyncStorage.removeItem(name);
   },
 };
