@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Bell, FileText, HardDrive, History, Info, Mail, Mic, Moon, MoonStar, ShieldCheck, SlidersHorizontal, Smartphone, Sun, Timer, Volume2, VolumeX, Waves, type LucideIcon, Image as ImageIcon, Music, Upload } from 'lucide-react-native';
+import { ArrowDownToLine, Bell, FileText, HardDrive, History, Info, Mail, Mic, Moon, MoonStar, ShieldCheck, SlidersHorizontal, Smartphone, Sun, Timer, Volume2, VolumeX, Waves, type LucideIcon, Image as ImageIcon, Music, Upload } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PHOTO_SENT } from '@/domain/review';
 import { clearImageCache, formatBytes, getCacheStats, type CacheStats } from '@/cache/imageCache';
@@ -33,6 +33,8 @@ import { chooseAvatar } from '@/uploads/pickCover';
 import { useArtistStore } from '@/store/artistStore';
 import { refreshArtist } from '@/studio/refreshArtist';
 import { useAuthStore } from '@/store/authStore';
+import { useDownloadStore } from '@/store/downloadStore';
+import { useLibraryStore } from '@/store/libraryStore';
 import { useHistoryStore } from '@/store/historyStore';
 import { useSettingsStore, type ThemeMode } from '@/store/settingsStore';
 import { SLEEP_PRESETS, useSleepStore } from '@/store/sleepStore';
@@ -381,6 +383,10 @@ function NotificationsGroup() {
 
 /** Image cache and listening history. */
 function StorageGroup() {
+  const router = useRouter();
+  // The music and episodes saved for offline listening: how many have finished, and the room they take.
+  const downloadCount = useDownloadStore((d) => Object.values(d.items).filter((item) => item.state === 'done').length);
+  const downloadBytes = useDownloadStore((d) => Object.values(d.items).reduce((sum, item) => sum + (item.state === 'done' ? (item.sizeBytes ?? 0) : 0), 0));
   const historyCount = useHistoryStore((h) => h.entries.length);
   const clearHistory = useHistoryStore((h) => h.clear);
   // A file picked for upload must stay until it has been sent (or the artist gives up on it).
@@ -424,7 +430,19 @@ function StorageGroup() {
   const total = stats ? { bytes: all.reduce((n, c) => n + c.bytes, 0), count: all.reduce((n, c) => n + c.count, 0) } : undefined;
 
   return (
-    <SettingsGroup title="Storage" footer="These are temporary copies, made again when needed. Clearing them does not remove your downloads, likes or playlists.">
+    <SettingsGroup title="Storage" footer="Downloads are what you saved to play offline: open them to remove any. The caches are temporary copies, made again when needed, and clearing them does not remove your downloads, likes or playlists.">
+      <SettingsRow
+        icon={{ Icon: ArrowDownToLine }}
+        title="Downloads"
+        subtitle={downloadCount === 0 ? undefined : `${downloadCount} saved for offline`}
+        value={downloadCount === 0 ? 'None' : downloadBytes > 0 ? formatBytes(downloadBytes) : undefined}
+        chevron
+        onPress={() => {
+          haptics.select();
+          useLibraryStore.getState().show('downloads');
+          router.navigate('/library');
+        }}
+      />
       <SettingsRow
         icon={{ Icon: ImageIcon }}
         title="Image cache"
