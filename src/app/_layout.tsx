@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient, subscribeAppFocus } from '@/api/queryClient';
 import { useNetworkWatcher } from '@/network/network';
 import { reconcileDownloads } from '@/offline/downloads';
+import { useSweeperSettings } from '@/audio/music/sweeper';
 import { useSleepTimerEngine } from '@/audio/sleepTimer';
 import { useAudioMode } from '@/audio/useAudioMode';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
@@ -39,6 +40,7 @@ import { useListeningStore } from '@/store/listeningStore';
 import { useYourSoundStore } from '@/store/yourSoundStore';
 import { useHistoryStore, useRecordListeningHistory } from '@/store/historyStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useSweeperStore } from '@/store/sweeperStore';
 import { statusBarOptions } from '@/theme/statusBar';
 import { useMusicStore } from '@/store/musicStore';
 import { useTheme } from '@/theme';
@@ -48,7 +50,7 @@ import { fontSources, HEADER_TITLE_STYLE } from '@/theme/fonts';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** True once both persisted Zustand stores have been read from AsyncStorage. */
-const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore, useTasteStore];
+const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore, useTasteStore, useSweeperStore];
 
 function useStoresHydrated() {
   const allHydrated = () => persistedStores.every((store) => store.persist.hasHydrated());
@@ -108,6 +110,7 @@ function AppShell() {
   useNetworkWatcher();
   useAudioMode();
   useSleepTimerEngine();
+  useSweeperSettings();
   useRecordListeningHistory();
   useEffect(subscribeAppFocus, []);
   // Downloads cut short by the app closing cannot resume: mark them failed so they can be retried.

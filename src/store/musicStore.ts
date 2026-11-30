@@ -26,6 +26,11 @@ interface MusicState {
   active: boolean;
   playing: boolean;
   buffering: boolean;
+  /**
+   * The sweeper being heard between two songs, with how far into it, or `null`. While it plays, `index` is already on
+   * the song that follows, `playing` is the sweeper's, and the song and the queue cannot be changed.
+   */
+  sweeper: { positionSec: number; durationSec: number } | null;
   /** Where this queue came from (a playlist, an album, search results…). `null` when unknown. */
   source: PlaybackSource | null;
   /** Now-playing screen open. */
@@ -44,6 +49,7 @@ const EMPTY = {
   active: false,
   playing: false,
   buffering: false,
+  sweeper: null as { positionSec: number; durationSec: number } | null,
   isFullOpen: false,
   source: null as PlaybackSource | null,
 };

@@ -6,6 +6,7 @@ import type { Playable, Track } from '@/domain/types';
 import { localUriFor } from '@/store/downloadStore';
 import { useMusicStore } from '@/store/musicStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useSweeperStore } from '@/store/sweeperStore';
 import { showToast } from '@/store/toastStore';
 import { haptics } from '@/utils/haptics';
 import { keepPlaybackOnPhone, loadedUpTo } from '../../../modules/blac-audio-buffer';
@@ -13,6 +14,8 @@ import { cancelPreload, clearPreloads, fileIsThere, isPreloadFile, preloadedUri,
 import { fetchMix, rememberMix } from './mixData';
 import { emitPlayerEvent } from './playerEvents';
 import type { PlaybackSource } from './source';
+import { playSweeperAudio, sweeperFile, type SweeperAudio } from './sweeper';
+import { createSongCounter, isDue, placeAfter } from './sweeperRules';
 import {
   jumpKeepingQueued,
   moveUpcoming,
@@ -79,6 +82,14 @@ let queueEnded = false;
 let switching = false;
 /** What each entry was given to the native player as: a stream link, or a file on the phone. */
 const nativeUri = new WeakMap<Playable, string>();
+
+/** The sweeper being played, if one is. */
+let sweeperAudio: SweeperAudio | null = null;
+const songs = createSongCounter();
+/** The songs still to come are out of the native player, so the playing one ends without moving on. */
+let held = false;
+/** This close to the end of a song with a sweeper to follow, the native player is stopped from moving on. */
+const HOLD_WITHIN_SEC = 3;
 
 const loopFor = (repeat: RepeatMode) => (repeat === 'one' ? 'single' : repeat === 'all' ? 'all' : 'none');
 
@@ -165,10 +176,18 @@ export function playerPosition(): { positionSec: number; playing: boolean } | nu
 function arrivedAt(index: number) {
   const state = useMusicStore.getState();
   if (!state.active || index === state.index) return;
+  countIf(songs.left());
   state.set({ index, waiting: stillWaiting(state.queue, index, state.waiting) });
   const item = state.queue[index];
   if (item) playlist?.updateLockScreenMetadata(metadataFor(item));
-  if (!reloadIfFileGone()) void refreshStaleUpcoming();
+  if (reloadIfFileGone()) return;
+  // A sweeper that is due comes first, also when the move was made outside the app (the lock screen, say). The app's
+  // own buttons have paused the player already, so if the sweeper cannot be played the song is started again here.
+  if (!state.sweeper && !pausedHere && sweeperGoesBefore(item)) {
+    void getPlaylist().seekTo(0);
+    if (!startSweeper()) getPlaylist().play();
+  }
+  void refreshStaleUpcoming();
 }
 
 /**
@@ -180,7 +199,7 @@ function reloadIfFileGone(): boolean {
   const item = active ? queue[index] : undefined;
   const uri = item ? nativeUri.get(item) : undefined;
   if (!uri || !isPreloadFile(uri) || fileIsThere(uri)) return false;
-  load(queue, index, repeat, 0, !pausedHere);
+  load(queue, index, repeat, 0, !pausedHere, true);
   return true;
 }
 
@@ -296,6 +315,164 @@ function matchUpcoming(from?: number) {
   void refreshStaleUpcoming();
 }
 
+// ---- The sweeper -----------------------------------------------------------------------------------
+
+/** Only songs from the catalogue count, and only they have a sweeper before them: not podcasts or studio previews. */
+const isSong = (item: Playable | undefined): item is Track => !!item && item.kind === 'track' && !item.preview;
+
+const countIf = (earned: boolean) => {
+  if (earned) useSweeperStore.getState().countSong();
+};
+
+/** True while a sweeper plays. Nothing then changes the song or the queue; a tap that tries is told why. */
+function waitingForSweeper(): boolean {
+  if (!useMusicStore.getState().sweeper) return false;
+  haptics.error();
+  showToast('Your music carries on after this');
+  return true;
+}
+
+/** Whether a sweeper is to be heard before `item` starts. */
+function sweeperGoesBefore(item: Playable | undefined): boolean {
+  const { config, songs: counted } = useSweeperStore.getState();
+  return isSong(item) && isDue(counted, config.everySongs) && sweeperFile() !== null;
+}
+
+/** Plays the sweeper that goes before `item`, if one does. `false`: the song is free to start. */
+const sweeperFirst = (item: Playable) => sweeperGoesBefore(item) && startSweeper();
+
+/**
+ * Plays the sweeper while the music waits, paused at the start of the song that is to follow. `false` if it cannot be
+ * played, and the song should start as usual.
+ */
+function startSweeper(): boolean {
+  const uri = sweeperFile();
+  if (!uri || sweeperAudio) return false;
+  const { config } = useSweeperStore.getState();
+  const player = getPlaylist();
+  player.pause();
+  pausedHere = false;
+  queueEnded = false;
+  songs.reset();
+  const length = (config.sweeper?.durationMs ?? 0) / 1000;
+  useMusicStore.getState().set({ sweeper: { positionSec: 0, durationSec: length }, playing: true, buffering: false });
+
+  sweeperAudio = playSweeperAudio(uri, {
+    onProgress: (positionSec, durationSec, playing) => {
+      const state = useMusicStore.getState();
+      if (!state.sweeper) return;
+      state.set({ sweeper: { positionSec, durationSec: durationSec > 0 ? durationSec : length }, playing });
+    },
+    onDone: finishSweeper,
+  });
+  if (!sweeperAudio) {
+    useMusicStore.getState().set({ sweeper: null });
+    return false;
+  }
+  emitPlayerEvent({ type: 'status' });
+  return true;
+}
+
+/** The sweeper has been heard (or could not be): the music carries on by itself. */
+function finishSweeper() {
+  const audio = sweeperAudio;
+  sweeperAudio = null;
+  useSweeperStore.getState().startAgain();
+  pausedHere = false;
+  useMusicStore.getState().set({ sweeper: null, playing: true, buffering: true });
+  const asked = session;
+  const seq = loadSeq;
+  void loadSettled().then(() => {
+    const { active, queue, index, repeat } = useMusicStore.getState();
+    const item = active ? queue[index] : undefined;
+    if (!item || asked !== session) {
+      audio?.release();
+      return;
+    }
+    // A stream link may have run out while the sweeper was paused.
+    if (seq === loadSeq && linkIsStale(item, 30_000)) {
+      audio?.release();
+      load(queue, index, repeat, getPlaylist().currentTime);
+      return;
+    }
+    // The music takes the lock screen back before the sweeper's player goes, so the controls never disappear.
+    activateLockScreen(item);
+    if (!pausedHere) getPlaylist().play();
+    audio?.release();
+    if (!reloadIfFileGone()) void refreshStaleUpcoming();
+  });
+}
+
+function dropSweeper() {
+  sweeperAudio?.release();
+  sweeperAudio = null;
+}
+
+/** Puts the songs still to come back into the native player. */
+function releaseHold() {
+  if (!held) return;
+  held = false;
+  const { queue, index, repeat } = useMusicStore.getState();
+  const player = getPlaylist();
+  player.loop = loopFor(repeat);
+  if (player.trackCount === index + 1 && queue.length > index + 1) {
+    const items = queue.slice(index + 1);
+    setNativeTail(index + 1, items, items.map(sourceAtHand));
+  }
+}
+
+/**
+ * The native player moves to the next song by itself, too fast to step in. So just before the end of a song that a
+ * sweeper is to follow, the songs after it are taken out: it then ends and stops, the sweeper plays, and they go back.
+ */
+function holdForSweeper(positionSec: number, durationSec: number) {
+  const { queue, index, repeat } = useMusicStore.getState();
+  const left = durationSec - positionSec;
+  const item = queue[index];
+  const next = placeAfter(index, queue.length, repeat);
+  const { config, songs: counted } = useSweeperStore.getState();
+  const wanted =
+    durationSec > 0 &&
+    left <= HOLD_WITHIN_SEC &&
+    next !== null &&
+    isSong(item) &&
+    isSong(queue[next]) &&
+    // This song counts too, once it has run out.
+    isDue(counted + (songs.hasCounted(item) ? 0 : 1), config.everySongs) &&
+    sweeperFile() !== null;
+  if (!wanted) {
+    if (held && left > HOLD_WITHIN_SEC + 1) releaseHold();
+    return;
+  }
+  const player = getPlaylist();
+  if (player.currentIndex !== index || player.trackCount <= index) return;
+  held = true;
+  player.loop = 'none';
+  for (let i = player.trackCount - 1; i > index; i--) player.remove(i);
+}
+
+/** A held song has run out: on to the next one, with the sweeper first. */
+function endOfHeldSong() {
+  // The song ran out, as far as the listening is concerned.
+  emitPlayerEvent({ type: 'ended' });
+  const player = getPlaylist();
+  player.pause();
+  releaseHold();
+  const state = useMusicStore.getState();
+  const next = placeAfter(state.index, state.queue.length, state.repeat);
+  if (next === null) {
+    queueEnded = true;
+    state.set({ playing: false, buffering: false });
+    return;
+  }
+  state.set({ index: next, waiting: stillWaiting(state.queue, next, state.waiting) });
+  player.skipTo(next);
+  const item = state.queue[next];
+  if (sweeperFirst(item)) return;
+  activateLockScreen(item);
+  player.play();
+}
+
 /** The one playlist player, created on first use. */
 export function getPlaylist(): AudioPlaylist {
   if (playlist) return playlist;
@@ -315,6 +492,21 @@ export function getPlaylist(): AudioPlaylist {
   created.addListener('playlistStatusUpdate', (status) => {
     const state = useMusicStore.getState();
     if (!state.active) return;
+    // The music waits while a sweeper plays, whatever may try to start it.
+    if (state.sweeper) {
+      if (status.playing) created.pause();
+      return;
+    }
+    const item = state.queue[state.index];
+    if (!switching && created.currentIndex === state.index && item) {
+      countIf(songs.tick(isSong(item) ? item : null, status.playing, status.currentTime, item.durationSec ?? 0, Date.now()));
+      if (status.didJustFinish) countIf(songs.finished());
+      else if (status.playing) holdForSweeper(status.currentTime, status.duration);
+    }
+    if (status.didJustFinish && held) {
+      endOfHeldSong();
+      return;
+    }
     if (status.playing) {
       pausedHere = false;
       queueEnded = false;
@@ -341,9 +533,10 @@ export function getPlaylist(): AudioPlaylist {
  * plays. Links are fetched first. Items that cannot be linked are dropped from the queue; if the starting
  * item itself cannot be linked, nothing plays.
  */
-async function startQueue(items: Playable[], startIndex: number, repeat: RepeatMode, positionSec = 0, autoplay = true) {
+async function startQueue(items: Playable[], startIndex: number, repeat: RepeatMode, positionSec = 0, autoplay = true, fresh = false) {
   const seq = ++loadSeq;
   switching = true;
+  held = false;
   pausedHere = !autoplay;
   queueEnded = false;
   const player = getPlaylist();
@@ -377,9 +570,12 @@ async function startQueue(items: Playable[], startIndex: number, repeat: RepeatM
   if (positionSec > 0 && startItem === items[startIndex]) await player.seekTo(positionSec);
   if (seq !== loadSeq) return;
   switching = false;
-  activateLockScreen(startItem);
-  if (autoplay) player.play();
-  else useMusicStore.getState().set({ playing: false, buffering: false });
+  // A sweeper still playing keeps the lock screen, and starts the music when it is done.
+  if (!useMusicStore.getState().sweeper && !(autoplay && fresh && sweeperFirst(startItem))) {
+    activateLockScreen(startItem);
+    if (autoplay) player.play();
+    else useMusicStore.getState().set({ playing: false, buffering: false });
+  }
 
   // The queue may have changed again while the player moved to the saved position.
   const latest = useMusicStore.getState().queue;
@@ -395,7 +591,7 @@ function load(...args: Parameters<typeof startQueue>) {
  * follow in random order. Songs still in the queue stay: they play after the chosen item.
  */
 export function playQueue(items: Playable[], startIndex = 0, options: { shuffle?: boolean; source?: PlaybackSource; positionSec?: number } = {}) {
-  if (items.length === 0) return;
+  if (items.length === 0 || waitingForSweeper()) return;
   emitPlayerEvent({ type: 'leaving', reason: 'replaced' });
   switching = true;
   const state = useMusicStore.getState();
@@ -426,7 +622,7 @@ export function playQueue(items: Playable[], startIndex = 0, options: { shuffle?
     buffering: true,
     source: options.source ?? null,
   });
-  load(ordered, index, state.repeat, options.positionSec ?? 0);
+  load(ordered, index, state.repeat, options.positionSec ?? 0, true, true);
 }
 
 /**
@@ -434,6 +630,7 @@ export function playQueue(items: Playable[], startIndex = 0, options: { shuffle?
  * on uninterrupted and the mix follows it. Queued songs stay next either way.
  */
 export function playMix(reference: Track, tracks: Track[]) {
+  if (waitingForSweeper()) return;
   const source: PlaybackSource = { type: 'mix', id: reference.id, name: reference.title };
   catchUp();
   const state = useMusicStore.getState();
@@ -498,7 +695,7 @@ async function keepGoing() {
     if (ended) {
       const { queue, index, repeat } = useMusicStore.getState();
       state.set({ index: index + 1, playing: true, buffering: true });
-      load(queue, index + 1, repeat);
+      load(queue, index + 1, repeat, 0, true, true);
     } else if (getPlaylist().trackCount === state.queue.length) {
       entries.forEach((entry, i) => {
         const source = sources[i];
@@ -518,6 +715,15 @@ export function toggleMusicPlayback() {
   const { active, playing, buffering, queue, index, repeat } = useMusicStore.getState();
   if (!active) return;
   haptics.light();
+  if (sweeperAudio) {
+    if (playing) pauseMusic();
+    else {
+      pausedHere = false;
+      useMusicStore.getState().set({ playing: true });
+      sweeperAudio.play();
+    }
+    return;
+  }
   // While a song is still loading, the button pauses it, as it would once it plays.
   if (playing || buffering) {
     pauseMusic();
@@ -527,7 +733,7 @@ export function toggleMusicPlayback() {
   // After the last song the native player holds nothing: play it again from the start.
   if (queueEnded) {
     useMusicStore.getState().set({ playing: true, buffering: true });
-    load(queue, index, repeat);
+    load(queue, index, repeat, 0, true, true);
     return;
   }
   // A stream link that expired while paused would fail on resume: fetch a new one and carry on from here.
@@ -537,30 +743,43 @@ export function toggleMusicPlayback() {
     load(queue, index, repeat, player.currentTime);
     return;
   }
+  // A song moved to while paused has not started yet: a sweeper that is due still comes first.
+  if (player.currentTime < 1 && sweeperFirst(current)) return;
   player.play();
 }
 
 export function pauseMusic() {
   pausedHere = true;
   playlist?.pause();
+  sweeperAudio?.pause();
   const state = useMusicStore.getState();
   if (state.active) state.set({ playing: false, buffering: false });
 }
 
 export function nextTrack() {
   const state = useMusicStore.getState();
-  if (!state.active || state.queue.length === 0) return;
+  if (!state.active || state.queue.length === 0 || waitingForSweeper()) return;
   haptics.light();
   const atEnd = state.index >= state.queue.length - 1;
   if (atEnd && state.repeat !== 'all') return;
   emitPlayerEvent({ type: 'leaving', reason: 'next' });
+  releaseHold();
+  pauseForSweeper(state.queue[atEnd ? 0 : state.index + 1]);
   getPlaylist().next();
+}
+
+/**
+ * Before the app moves to another song: if a sweeper goes before it, the player is paused first, so that none of the
+ * song is heard early. The sweeper itself starts once the player has moved (see `arrivedAt`).
+ */
+function pauseForSweeper(target: Playable | undefined) {
+  if (!pausedHere && sweeperGoesBefore(target)) getPlaylist().pause();
 }
 
 export function previousTrack() {
   const state = useMusicStore.getState();
   const player = getPlaylist();
-  if (!state.active) return;
+  if (!state.active || waitingForSweeper()) return;
   haptics.light();
   // Like every player: a second tap goes back a track, the first restarts the current one.
   if (player.currentTime > PREVIOUS_RESTART_AFTER_SEC || state.index === 0) {
@@ -568,14 +787,18 @@ export function previousTrack() {
     return;
   }
   emitPlayerEvent({ type: 'leaving', reason: 'previous' });
+  releaseHold();
+  pauseForSweeper(state.queue[state.index - 1]);
   player.previous();
 }
 
 export function seekMusic(seconds: number) {
+  if (waitingForSweeper()) return;
   void getPlaylist().seekTo(Math.max(0, seconds));
 }
 
 export function skipBy(deltaSec: number) {
+  if (waitingForSweeper()) return;
   const player = getPlaylist();
   void player.seekTo(Math.max(0, Math.min(player.duration || Infinity, player.currentTime + deltaSec)));
 }
@@ -585,6 +808,8 @@ export function skipBy(deltaSec: number) {
  * any other song takes the queued songs along, so they still play next.
  */
 export function playQueueIndex(index: number) {
+  if (waitingForSweeper()) return;
+  releaseHold();
   catchUp();
   const state = useMusicStore.getState();
   if (!state.active || index < 0 || index >= state.queue.length) return;
@@ -592,6 +817,9 @@ export function playQueueIndex(index: number) {
   const target = state.queue[index];
   const moving = index === state.index || state.waiting.has(target) ? [] : queuedAhead(state.queue, state.index, state.waiting);
   const player = getPlaylist();
+  const another = index !== state.index;
+  // Moving a playing playlist would start the song at once, before a sweeper that goes ahead of it.
+  if (another && sweeperGoesBefore(target)) player.pause();
 
   if (moving.length === 0) {
     state.set({ index, waiting: stillWaiting(state.queue, index, state.waiting) });
@@ -606,8 +834,10 @@ export function playQueueIndex(index: number) {
   if (moving.length > 0) matchUpcoming();
   pausedHere = false;
   queueEnded = false;
-  player.play();
-  activateLockScreen(target);
+  if (!(another && sweeperFirst(target))) {
+    activateLockScreen(target);
+    player.play();
+  }
   reloadIfFileGone();
 }
 
@@ -648,6 +878,7 @@ async function refreshStaleUpcoming() {
 }
 
 export function toggleShuffle() {
+  if (waitingForSweeper()) return;
   catchUp();
   const state = useMusicStore.getState();
   const shuffle = !state.shuffle;
@@ -664,6 +895,7 @@ export function toggleShuffle() {
 }
 
 export function cycleRepeat() {
+  if (waitingForSweeper()) return;
   const state = useMusicStore.getState();
   const repeat = nextRepeatMode(state.repeat);
   haptics.select();
@@ -676,6 +908,7 @@ export function cycleRepeat() {
  * added this way play in the order they were added. With nothing playing, it starts straight away.
  */
 export function addToQueue(item: Playable) {
+  if (waitingForSweeper()) return;
   if (!useMusicStore.getState().active) {
     playQueue([item]);
     return;
@@ -726,6 +959,7 @@ async function putInQueue(item: Playable, link: Promise<ExpoAudioSource>, asked:
  * queued songs or as one of the rest. The playing song is never interrupted.
  */
 export function moveInQueue(entry: Playable, after: Playable | null, queued: boolean) {
+  if (waitingForSweeper()) return;
   catchUp();
   const state = useMusicStore.getState();
   if (!state.active) return;
@@ -748,6 +982,10 @@ export function moveInQueue(entry: Playable, after: Playable | null, queued: boo
 
 /** Removes an upcoming item from the queue. The current and earlier items cannot be removed this way. */
 export function removeFromQueue(index: number) {
+  if (!waitingForSweeper()) takeOut(index);
+}
+
+function takeOut(index: number) {
   catchUp();
   const state = useMusicStore.getState();
   if (!state.active || index <= state.index || index >= state.queue.length) return;
@@ -792,7 +1030,7 @@ export function dropFromPlayer(ids: ReadonlySet<string>): 'stopped' | 'removed' 
   }
   // From the end, so the positions still to be removed do not move.
   for (let i = state.queue.length - 1; i > state.index; i--) {
-    if (ids.has(useMusicStore.getState().queue[i].id)) removeFromQueue(i);
+    if (ids.has(useMusicStore.getState().queue[i].id)) takeOut(i);
   }
   return 'removed';
 }
@@ -807,6 +1045,10 @@ export function stopMusic({ told = false }: { told?: boolean } = {}) {
   autoplayAsked = new WeakSet();
   autoplayRetryAt = 0;
   clearPreloads();
+  // A sweeper cut short is still due.
+  dropSweeper();
+  songs.reset();
+  held = false;
   const state = useMusicStore.getState();
   if (!playlist || !state.active) {
     state.reset();

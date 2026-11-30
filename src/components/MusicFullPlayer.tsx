@@ -34,6 +34,7 @@ import { Text } from './Text';
 import { useTrackMenu } from './TrackActionSheet';
 import { SongArtists } from './SongArtists';
 import { SongArtistsSheet } from './SongArtistsSheet';
+import { SWEEPER_LINE, SWEEPER_TITLE, SweeperArt, SweeperBar } from './Sweeper';
 import { subtitleOf } from './TrackRow';
 
 const SPRING = { damping: 28, stiffness: 240, mass: 0.9 };
@@ -131,7 +132,10 @@ export function MusicFullPlayer() {
   const queueLength = useMusicStore((s) => s.queue.length);
   const index = useMusicStore((s) => s.index);
   const setMusic = useMusicStore((s) => s.set);
-  const [panel, setPanel] = useState<Panel>('cover');
+  const [chosenPanel, setPanel] = useState<Panel>('cover');
+  // While a sweeper plays, it is all there is to see, and only play, pause, AirPlay and the sleep timer work.
+  const sweeping = useMusicStore((s) => s.sweeper !== null);
+  const panel: Panel = sweeping ? 'cover' : chosenPanel;
   const [sleepOpen, setSleepOpen] = useState(false);
   // The song whose artists are listed.
   const [artistsOfTrack, setArtistsOfTrack] = useState<Track | null>(null);
@@ -297,7 +301,7 @@ export function MusicFullPlayer() {
                 <Pressable onPress={minimise} hitSlop={12} accessibilityRole="button" accessibilityLabel="Minimise player" style={{ paddingVertical: 6, paddingHorizontal: 40 }}>
                   <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: ink.tertiary }} />
                 </Pressable>
-                {panel === 'cover' && where ? (
+                {panel === 'cover' && where && !sweeping ? (
                   <Pressable
                     onPress={() => {
                       if (route) goTo(() => router.push(route as never));
@@ -331,7 +335,7 @@ export function MusicFullPlayer() {
                       coverStyle,
                     ]}
                   >
-                    <Artwork id={item.id} logoUrl={item.artworkUrl} size={artSize} />
+                    {sweeping ? <SweeperArt size={artSize} corner={14} /> : <Artwork id={item.id} logoUrl={item.artworkUrl} size={artSize} />}
                   </Animated.View>
                 </View>
               ) : null}
@@ -386,18 +390,31 @@ export function MusicFullPlayer() {
 
           <View style={{ gap: 18, paddingHorizontal: 28, zIndex: 2 }}>
             {/* Song and artist on the left, heart and more on the right (the cover view only: lyrics and queue have their own) */}
-            {panel === 'cover' ? (
+            {sweeping ? (
+              <View style={{ gap: 2 }}>
+                <Text variant="title" style={{ fontSize: 24, lineHeight: 30, fontWeight: '700' }}>
+                  {SWEEPER_TITLE}
+                </Text>
+                <Text variant="body" color="textSecondary">
+                  {SWEEPER_LINE}
+                </Text>
+              </View>
+            ) : panel === 'cover' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 {titleBlock(false)}
                 {actions}
               </View>
             ) : null}
 
-            <SeekBar slim fillColor={ink.primary} trackColor="rgba(255,255,255,0.2)" loadedColor="rgba(255,255,255,0.3)" />
+            {sweeping ? (
+              <SweeperBar fillColor={ink.primary} trackColor="rgba(255,255,255,0.2)" />
+            ) : (
+              <SeekBar slim fillColor={ink.primary} trackColor="rgba(255,255,255,0.2)" loadedColor="rgba(255,255,255,0.3)" />
+            )}
 
             {/* The big three: previous, play or pause, next */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
-              <Transport label="Previous" onPress={previousTrack}>
+              <Transport label="Previous" onPress={previousTrack} disabled={sweeping}>
                 <SkipBack size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
               <Transport label={playing ? 'Pause' : 'Play'} onPress={toggleMusicPlayback}>
@@ -409,14 +426,14 @@ export function MusicFullPlayer() {
                   <Play size={52} color={ink.primary} fill={ink.primary} strokeWidth={0} style={{ marginLeft: 4 }} />
                 )}
               </Transport>
-              <Transport label="Next" onPress={nextTrack} disabled={isLast && repeat !== 'all'}>
+              <Transport label="Next" onPress={nextTrack} disabled={sweeping || (isLast && repeat !== 'all')}>
                 <SkipForward size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
             </View>
 
             {/* Lyrics on the left, then AirPlay (iPhone and iPad) and the sleep timer, the queue on the right */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
-              <BarButton label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={!hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
+              <BarButton label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={sweeping || !hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
                 <MessageSquareQuote size={22} color={panel === 'lyrics' ? CANVAS : ink.primary} />
               </BarButton>
               <AirPlayButton tint={ink.primary} activeTint={ink.accent} />
@@ -429,7 +446,7 @@ export function MusicFullPlayer() {
                   <Moon size={22} color={ink.primary} />
                 )}
               </BarButton>
-              <BarButton label={panel === 'queue' ? 'Hide queue' : 'Show queue'} active={panel === 'queue'} onPress={() => toggle('queue')} ink={ink}>
+              <BarButton label={panel === 'queue' ? 'Hide queue' : 'Show queue'} active={panel === 'queue'} disabled={sweeping} onPress={() => toggle('queue')} ink={ink}>
                 <ListMusic size={22} color={panel === 'queue' ? CANVAS : ink.primary} />
               </BarButton>
             </View>

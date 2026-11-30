@@ -7,6 +7,7 @@ import { haptics } from '@/utils/haptics';
 import { Artwork } from './Artwork';
 import { PlayButton } from './PlayButton';
 import { SongArtists } from './SongArtists';
+import { SWEEPER_TITLE, SweeperArt, SweeperLine } from './Sweeper';
 import { Text } from './Text';
 
 function useMusicPhase() {
@@ -25,12 +26,13 @@ const openMusicPlayer = () => {
 export function MusicMiniPlayer({ item }: { item: Playable }) {
   const { colors } = useTheme();
   const phase = useMusicPhase();
+  const sweeping = useMusicStore((s) => s.sweeper !== null);
   return (
     <View style={{ paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.bg }}>
       <Pressable
         onPress={openMusicPlayer}
         accessibilityRole="button"
-        accessibilityLabel={`Open player. ${item.title}`}
+        accessibilityLabel={`Open player. ${sweeping ? SWEEPER_TITLE : item.title}`}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -44,12 +46,12 @@ export function MusicMiniPlayer({ item }: { item: Playable }) {
           opacity: pressed ? 0.9 : 1,
         })}
       >
-        <Artwork id={item.id} logoUrl={item.artworkUrl} size={44} />
+        {sweeping ? <SweeperArt size={44} /> : <Artwork id={item.id} logoUrl={item.artworkUrl} size={44} />}
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="headline" numberOfLines={1}>
-            {item.title}
+            {sweeping ? SWEEPER_TITLE : item.title}
           </Text>
-          <SongArtists item={item} />
+          {sweeping ? <SweeperLine /> : <SongArtists item={item} />}
         </View>
         <PlayButton phase={phase} size={40} onPress={toggleMusicPlayback} />
       </Pressable>
@@ -60,11 +62,12 @@ export function MusicMiniPlayer({ item }: { item: Playable }) {
 /** Content for the iOS 26 tab bar accessory slot (the system draws the capsule). */
 export function MusicMiniAccessory({ item, inline }: { item: Playable; inline: boolean }) {
   const phase = useMusicPhase();
+  const sweeping = useMusicStore((s) => s.sweeper !== null);
   return (
     <Pressable
       onPress={openMusicPlayer}
       accessibilityRole="button"
-      accessibilityLabel={`Open player. ${item.title}`}
+      accessibilityLabel={`Open player. ${sweeping ? SWEEPER_TITLE : item.title}`}
       style={{
         flex: 1,
         flexDirection: 'row',
@@ -73,14 +76,12 @@ export function MusicMiniAccessory({ item, inline }: { item: Playable; inline: b
         paddingHorizontal: inline ? 10 : 14,
       }}
     >
-      <Artwork id={item.id} logoUrl={item.artworkUrl} size={inline ? 26 : 36} />
+      {sweeping ? <SweeperArt size={inline ? 26 : 36} corner={6} /> : <Artwork id={item.id} logoUrl={item.artworkUrl} size={inline ? 26 : 36} />}
       <View style={{ flex: 1, gap: 1 }}>
         <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: inline ? 13 : 14, lineHeight: 18 }}>
-          {item.title}
+          {sweeping ? SWEEPER_TITLE : item.title}
         </Text>
-        {inline ? null : (
-          <SongArtists item={item} />
-        )}
+        {inline ? null : sweeping ? <SweeperLine /> : <SongArtists item={item} />}
       </View>
       <PlayButton phase={phase} size={inline ? 30 : 36} tone="plain" onPress={toggleMusicPlayback} />
     </Pressable>

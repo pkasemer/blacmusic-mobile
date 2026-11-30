@@ -20,7 +20,9 @@ function keyOf(item: Playable): number {
 
 /** What the player is doing now. Podcasts and an artist's own unpublished previews are not listening signals. */
 function snapshot(): PlayerSnapshot {
-  const { active, queue, index, playing, source, autoplay } = useMusicStore.getState();
+  const { active, queue, index, playing, source, autoplay, sweeper } = useMusicStore.getState();
+  // The sweeper is not a listen, and the song after it has not started.
+  if (sweeper) return { track: null, index, positionSec: null, playing: false };
   const item = active ? queue[index] : undefined;
   if (!item || item.kind !== 'track' || item.preview) return { track: null, index, positionSec: null, playing };
   const at = playerPosition();
