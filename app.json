@@ -2,7 +2,10 @@
   "expo": {
     "name": "Blac",
     "slug": "blac-music",
-    "scheme": ["blac", "blacmusic"],
+    "scheme": [
+      "blac",
+      "blacmusic"
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -95,6 +98,12 @@
         "projectId": "8789558c-0c57-4fc7-a4a5-193efab1ef04"
       }
     },
-    "owner": "hafizalyanga"
+    "owner": "hafizalyanga",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/8789558c-0c57-4fc7-a4a5-193efab1ef04"
+    }
   }
 }

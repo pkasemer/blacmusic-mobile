@@ -7,10 +7,11 @@ import Constants from 'expo-constants';
  * - `EXPO_PUBLIC_BLAC_API_URL=https://api.example.com` points the app at a specific server.
  * - `EXPO_PUBLIC_BLAC_API_URL=mock` forces the built-in sample data (no sign-in, no network).
  * - With nothing set, a development build talks to the backend on the computer running Metro (port 8080),
- *   which works on a real phone, the iOS simulator and the Android emulator. A production build with
- *   nothing set uses the sample data, so it never points at a developer's machine.
+ *   which works on a real phone, the iOS simulator and the Android emulator. A release build, or an update
+ *   sent to one (`eas update` reads neither eas.json nor .env), talks to the live server.
  */
 const BACKEND_PORT = 8080;
+const LIVE_URL = 'https://blacmusic.pkasemer.com';
 
 function devHost(): string | null {
   const hostUri = Constants.expoConfig?.hostUri; // for example "192.168.1.20:8081"
@@ -23,7 +24,7 @@ function resolveApiUrl(): string | null {
   const configured = process.env.EXPO_PUBLIC_BLAC_API_URL?.trim();
   if (configured === 'mock') return null;
   if (configured) return configured.replace(/\/+$/, '');
-  if (!__DEV__) return null;
+  if (!__DEV__) return LIVE_URL;
   const host = devHost();
   return host ? `http://${host}:${BACKEND_PORT}` : null;
 }
@@ -35,16 +36,16 @@ export const USES_BACKEND = API_URL !== null;
 
 /**
  * Whether an email-and-password account must confirm its email with a 6 digit code before the app opens.
- * `EXPO_PUBLIC_REQUIRE_EMAIL_CODE=true|false` decides. With nothing set it is on for a local backend (which logs the
- * codes) and off for an `https` server, because production cannot send email until its mail provider is set up:
- * switch it on there by setting `EXPO_PUBLIC_REQUIRE_EMAIL_CODE=true` once codes really arrive.
+ * `EXPO_PUBLIC_REQUIRE_EMAIL_CODE=true|false` decides. With nothing set it is on in release builds and updates, as the
+ * live server expects, and in development it is on for a local backend (which logs the codes) and off for an `https`
+ * server.
  */
 function resolveRequireEmailCode(): boolean {
   if (API_URL === null) return false;
   const flag = process.env.EXPO_PUBLIC_REQUIRE_EMAIL_CODE?.trim().toLowerCase();
   if (flag === 'true') return true;
   if (flag === 'false') return false;
-  return !API_URL.startsWith('https://');
+  return !__DEV__ || !API_URL.startsWith('https://');
 }
 
 export const REQUIRE_EMAIL_CODE = resolveRequireEmailCode();

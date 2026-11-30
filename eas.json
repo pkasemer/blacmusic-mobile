@@ -14,13 +14,15 @@
       },
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "development"
     },
     "development-simulator": {
       "extends": "development",
       "ios": {
         "simulator": true
-      }
+      },
+      "channel": "development-simulator"
     },
     "preview": {
       "distribution": "internal",
@@ -30,7 +32,8 @@
       },
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -38,7 +41,8 @@
         "APP_VARIANT": "production",
         "EXPO_PUBLIC_BLAC_API_URL": "https://blacmusic.pkasemer.com",
         "EXPO_PUBLIC_REQUIRE_EMAIL_CODE": "true"
-      }
+      },
+      "channel": "production"
     }
   }
 }

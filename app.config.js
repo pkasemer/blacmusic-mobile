@@ -12,7 +12,8 @@ const IS_DEV = process.env.APP_VARIANT === 'development';
 module.exports = ({ config }) => ({
   ...config,
   name: IS_DEV ? 'Blac Dev' : config.name,
-  scheme: IS_DEV ? 'blac-dev' : config.scheme,
+  // Google sign-in and YouTube connect answer on blacmusic://, which both variants must open.
+  scheme: IS_DEV ? ['blac-dev', 'blacmusic'] : config.scheme,
   ios: {
     ...config.ios,
     bundleIdentifier: IS_DEV ? 'com.blac.music.dev' : config.ios.bundleIdentifier,
