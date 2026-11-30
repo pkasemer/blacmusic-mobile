@@ -12,7 +12,7 @@ import { DownloadAllButton, ShareLinkButton } from '@/components/CollectionActio
 import { DetailHero, HeroCover, HeroMeta, HeroTitle, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
 import { ActionButton, DetailActions, useSecondaryButton } from '@/components/DetailActions';
 import { PlaylistCover } from '@/components/PlaylistCover';
-import { PlaylistFormSheet } from '@/components/PlaylistSheets';
+import { PlaylistFormSheet } from '@/components/PlaylistForm';
 import { ScreenState } from '@/components/ScreenState';
 import { TabScreen } from '@/components/TabScreen';
 import { Text } from '@/components/Text';

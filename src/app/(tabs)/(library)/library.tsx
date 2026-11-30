@@ -14,7 +14,7 @@ import { useOfflineItems } from '@/components/offline/useOfflineItems';
 import { groupByArtist, groupByRelease } from '@/domain/offline';
 import { Chip } from '@/components/Chip';
 import { PlaylistCover } from '@/components/PlaylistCover';
-import { PlaylistFormSheet } from '@/components/PlaylistSheets';
+import { PlaylistFormSheet } from '@/components/PlaylistForm';
 import { ScreenState } from '@/components/ScreenState';
 import { TabScreen } from '@/components/TabScreen';
 import { Text } from '@/components/Text';
