@@ -1,5 +1,5 @@
 /**
- * The sweeper's settings, its file on the phone, and the player it is heard through. It is not a song: it has a player
+ * The sweepers' settings, their files on the phone, and the player it is heard through. It is not a song: it has a player
  * of its own, outside the queue, so nothing counts or lists it. While it has the lock screen, next, previous and
  * scrubbing are switched off there, in notifications, and on headphones and car controls.
  */
@@ -9,7 +9,7 @@ import { createAudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
 import { API_URL, reachable } from '@/api/blac/config';
 import { useSweeperStore } from '@/store/sweeperStore';
-import { readSweeperConfig, SWEEPER_OFF, type SweeperConfig } from './sweeperRules';
+import { inTurn, readSweeperConfig, SWEEPER_OFF, type SweeperConfig } from './sweeperRules';
 
 /** The settings are asked for again after this long, when the app comes back to the front. */
 const ASK_AGAIN_MS = 30 * 60 * 1000;
@@ -17,22 +17,28 @@ const ASK_AGAIN_MS = 30 * 60 * 1000;
 const GIVE_UP_AFTER_MS = 5000;
 
 const folder = () => new Directory(Paths.document, 'blac-sweeper');
-const fileOf = (id: string) => new File(folder(), `${id.replace(/[^\w-]/g, '_')}.mp3`);
+const nameOf = (id: string) => `${id.replace(/[^\w-]/g, '_')}.mp3`;
+const fileOf = (id: string) => new File(folder(), nameOf(id));
 
 let askedAt = 0;
 let asking: Promise<void> | null = null;
 
-/** Saves the audio on the phone, and drops any that came before it. */
-async function keepFile({ sweeper }: SweeperConfig) {
-  if (!sweeper) return;
-  const file = fileOf(sweeper.id);
-  if (file.exists) return;
+/** Saves the listed audio on the phone, and drops what is no longer listed. */
+async function keepFiles({ sweepers }: SweeperConfig) {
   const dir = folder();
-  if (dir.exists) dir.delete();
   dir.create({ intermediates: true, idempotent: true });
-  const part = new File(dir, 'new.part');
-  await File.downloadFileAsync(reachable(sweeper.url) ?? sweeper.url, part, { idempotent: true });
-  part.rename(file.name);
+  const wanted = new Set(sweepers.map((x) => nameOf(x.id)));
+  for (const entry of dir.list()) if (!wanted.has(entry.name)) entry.delete();
+  for (const sweeper of sweepers) {
+    if (fileOf(sweeper.id).exists) continue;
+    try {
+      const part = new File(dir, 'new.part');
+      await File.downloadFileAsync(reachable(sweeper.url) ?? sweeper.url, part, { idempotent: true });
+      part.rename(nameOf(sweeper.id));
+    } catch {
+      // This one waits for a later try; the others can still be heard.
+    }
+  }
 }
 
 async function ask() {
@@ -43,9 +49,9 @@ async function ask() {
     // No connection: what the server said last still holds.
   }
   try {
-    await keepFile(useSweeperStore.getState().config);
+    await keepFiles(useSweeperStore.getState().config);
   } catch {
-    // Without its file there is no sweeper until a later try gets it.
+    // Without a file there is no sweeper until a later try gets one.
   }
 }
 
@@ -68,16 +74,18 @@ export function useSweeperSettings() {
   }, []);
 }
 
-/** The audio's file, if the sweeper is switched on and saved on the phone. */
-export function sweeperFile(): string | null {
-  const { sweeper } = useSweeperStore.getState().config;
-  if (!sweeper) return null;
+/** The sweeper whose turn it is, among those switched on and saved on the phone. */
+export function nextSweeper(): { id: string; uri: string; durationSec: number } | null {
+  const { config, lastId } = useSweeperStore.getState();
   try {
-    const file = fileOf(sweeper.id);
-    return file.exists ? file.uri : null;
+    for (const { id, durationMs } of inTurn(config.sweepers, lastId)) {
+      const file = fileOf(id);
+      if (file.exists) return { id, uri: file.uri, durationSec: durationMs / 1000 };
+    }
   } catch {
-    return null;
+    // The files cannot be looked at: no sweeper.
   }
+  return null;
 }
 
 export interface SweeperAudio {

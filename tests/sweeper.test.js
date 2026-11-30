@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const load = require('./load')();
 
-const { createSongCounter, isDue, placeAfter, readSweeperConfig, secondsToCount, SWEEPER_OFF } = load('audio/music/sweeperRules');
+const { createSongCounter, inTurn, isDue, placeAfter, readSweeperConfig, secondsToCount, SWEEPER_OFF } = load('audio/music/sweeperRules');
 
 /** Plays `key` from `from` to `to` seconds, reporting every half second. Returns how many times it was counted. */
 function play(counter, key, from, to, durationSec, clock) {
@@ -16,13 +16,24 @@ function play(counter, key, from, to, durationSec, clock) {
 
 test('the settings are read, and anything odd means no sweeper', () => {
   const sweeper = { id: 'a1', url: 'https://x.test/a1.mp3', durationMs: 7027, loudnessLufs: -19 };
-  assert.deepStrictEqual(readSweeperConfig({ everySongs: 5, sweeper }), {
-    everySongs: 5,
-    sweeper: { id: 'a1', url: sweeper.url, durationMs: 7027 },
+  const read = { id: 'a1', url: sweeper.url, durationMs: 7027 };
+  // A server without the list names its one sweeper.
+  assert.deepStrictEqual(readSweeperConfig({ everySongs: 5, sweeper }), { everySongs: 5, sweepers: [read] });
+  const second = { id: 'b2', url: 'https://x.test/b2.mp3', durationMs: 3000 };
+  assert.deepStrictEqual(readSweeperConfig({ everySongs: 3, sweepers: [sweeper, { id: 'bad' }, second], sweeper }), {
+    everySongs: 3,
+    sweepers: [read, second],
   });
-  for (const odd of [null, {}, { everySongs: 0, sweeper: null }, { everySongs: 5, sweeper: null }, { everySongs: 5, sweeper: { id: 'a' } }]) {
+  const odds = [null, {}, { everySongs: 0, sweepers: [], sweeper: null }, { everySongs: 5, sweeper: null }, { everySongs: 5, sweeper: { id: 'a' } }, { everySongs: 5, sweepers: [], sweeper }];
+  for (const odd of odds) {
     assert.deepStrictEqual(readSweeperConfig(odd), SWEEPER_OFF);
   }
+});
+
+test('the sweepers take turns, also when the list changes', () => {
+  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const order = (lastId) => inTurn(list, lastId).map((x) => x.id).join('');
+  assert.deepStrictEqual([order(null), order('a'), order('b'), order('c'), order('gone')], ['abc', 'bca', 'cab', 'abc', 'abc']);
 });
 
 test('a sweeper is due after enough songs, never when switched off', () => {

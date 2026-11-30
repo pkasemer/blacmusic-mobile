@@ -10,24 +10,45 @@ const COUNT_AFTER_SEC = 30;
 export const secondsToCount = (durationSec: number) =>
   durationSec > 0 && durationSec < 60 ? Math.max(10, durationSec / 2) : COUNT_AFTER_SEC;
 
+export interface Sweeper {
+  id: string;
+  url: string;
+  durationMs: number;
+}
+
 export interface SweeperConfig {
   /** A sweeper follows this many songs. 0: switched off. */
   everySongs: number;
-  sweeper: { id: string; url: string; durationMs: number } | null;
+  /** Played in turn, in this order. */
+  sweepers: Sweeper[];
 }
 
-export const SWEEPER_OFF: SweeperConfig = { everySongs: 0, sweeper: null };
+export const SWEEPER_OFF: SweeperConfig = { everySongs: 0, sweepers: [] };
 
-/** The server's answer to `GET /v1/sweeper`. Anything that does not make sense means no sweeper. */
+function readSweeper(value: unknown): Sweeper | null {
+  const { id, url, durationMs } = (value ?? {}) as Record<string, unknown>;
+  if (typeof id !== 'string' || !id || typeof url !== 'string' || !url) return null;
+  return { id, url, durationMs: typeof durationMs === 'number' && durationMs > 0 ? durationMs : 0 };
+}
+
+/**
+ * The server's answer to `GET /v1/sweeper`. A server without the `sweepers` list names its one `sweeper`. Anything
+ * that does not make sense means no sweeper.
+ */
 export function readSweeperConfig(body: unknown): SweeperConfig {
-  const { everySongs, sweeper } = (body ?? {}) as { everySongs?: unknown; sweeper?: Record<string, unknown> | null };
-  if (typeof everySongs !== 'number' || !(everySongs >= 1) || !sweeper) return SWEEPER_OFF;
-  const { id, url, durationMs } = sweeper;
-  if (typeof id !== 'string' || !id || typeof url !== 'string' || !url) return SWEEPER_OFF;
-  return {
-    everySongs: Math.floor(everySongs),
-    sweeper: { id, url, durationMs: typeof durationMs === 'number' && durationMs > 0 ? durationMs : 0 },
-  };
+  const { everySongs, sweepers, sweeper } = (body ?? {}) as { everySongs?: unknown; sweepers?: unknown; sweeper?: unknown };
+  const listed = (Array.isArray(sweepers) ? sweepers : [sweeper]).map(readSweeper).filter((x) => x !== null);
+  if (typeof everySongs !== 'number' || !(everySongs >= 1) || listed.length === 0) return SWEEPER_OFF;
+  return { everySongs: Math.floor(everySongs), sweepers: listed };
+}
+
+/**
+ * The sweepers in the order to try them: from the one after the last heard, round to it again. One that is no longer
+ * listed starts the round from the top.
+ */
+export function inTurn(sweepers: Sweeper[], lastId: string | null): Sweeper[] {
+  const next = sweepers.findIndex((x) => x.id === lastId) + 1;
+  return [...sweepers.slice(next), ...sweepers.slice(0, next)];
 }
 
 export const isDue = (count: number, everySongs: number) => everySongs > 0 && count >= everySongs;

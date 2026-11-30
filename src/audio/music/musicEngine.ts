@@ -14,7 +14,7 @@ import { cancelPreload, clearPreloads, fileIsThere, isPreloadFile, preloadedUri,
 import { fetchMix, rememberMix } from './mixData';
 import { emitPlayerEvent } from './playerEvents';
 import type { PlaybackSource } from './source';
-import { playSweeperAudio, sweeperFile, type SweeperAudio } from './sweeper';
+import { nextSweeper, playSweeperAudio, type SweeperAudio } from './sweeper';
 import { createSongCounter, isDue, placeAfter } from './sweeperRules';
 import {
   jumpKeepingQueued,
@@ -335,7 +335,7 @@ function waitingForSweeper(): boolean {
 /** Whether a sweeper is to be heard before `item` starts. */
 function sweeperGoesBefore(item: Playable | undefined): boolean {
   const { config, songs: counted } = useSweeperStore.getState();
-  return isSong(item) && isDue(counted, config.everySongs) && sweeperFile() !== null;
+  return isSong(item) && isDue(counted, config.everySongs) && nextSweeper() !== null;
 }
 
 /** Plays the sweeper that goes before `item`, if one does. `false`: the song is free to start. */
@@ -346,24 +346,23 @@ const sweeperFirst = (item: Playable) => sweeperGoesBefore(item) && startSweeper
  * played, and the song should start as usual.
  */
 function startSweeper(): boolean {
-  const uri = sweeperFile();
-  if (!uri || sweeperAudio) return false;
-  const { config } = useSweeperStore.getState();
+  const sweeper = nextSweeper();
+  if (!sweeper || sweeperAudio) return false;
   const player = getPlaylist();
   player.pause();
   pausedHere = false;
   queueEnded = false;
   songs.reset();
-  const length = (config.sweeper?.durationMs ?? 0) / 1000;
+  const length = sweeper.durationSec;
   useMusicStore.getState().set({ sweeper: { positionSec: 0, durationSec: length }, playing: true, buffering: false });
 
-  sweeperAudio = playSweeperAudio(uri, {
+  sweeperAudio = playSweeperAudio(sweeper.uri, {
     onProgress: (positionSec, durationSec, playing) => {
       const state = useMusicStore.getState();
       if (!state.sweeper) return;
       state.set({ sweeper: { positionSec, durationSec: durationSec > 0 ? durationSec : length }, playing });
     },
-    onDone: finishSweeper,
+    onDone: () => finishSweeper(sweeper.id),
   });
   if (!sweeperAudio) {
     useMusicStore.getState().set({ sweeper: null });
@@ -374,10 +373,10 @@ function startSweeper(): boolean {
 }
 
 /** The sweeper has been heard (or could not be): the music carries on by itself. */
-function finishSweeper() {
+function finishSweeper(id: string) {
   const audio = sweeperAudio;
   sweeperAudio = null;
-  useSweeperStore.getState().startAgain();
+  useSweeperStore.getState().heard(id);
   pausedHere = false;
   useMusicStore.getState().set({ sweeper: null, playing: true, buffering: true });
   const asked = session;
@@ -439,7 +438,7 @@ function holdForSweeper(positionSec: number, durationSec: number) {
     isSong(queue[next]) &&
     // This song counts too, once it has run out.
     isDue(counted + (songs.hasCounted(item) ? 0 : 1), config.everySongs) &&
-    sweeperFile() !== null;
+    nextSweeper() !== null;
   if (!wanted) {
     if (held && left > HOLD_WITHIN_SEC + 1) releaseHold();
     return;
