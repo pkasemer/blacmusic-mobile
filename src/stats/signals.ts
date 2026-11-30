@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from '@/api/blac/http';
 import { useListeningStore, type ListeningEvent } from '@/store/listeningStore';
+import { isExcluded } from '@/store/tasteStore';
 import { createListenTracker, type Listen } from './listenTracker';
 
 /**
@@ -19,7 +20,11 @@ const DRAFT_STEP_SEC = 5;
 let counter = 0;
 export const newEventId = () => `${Date.now().toString(36)}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
+/** Nothing is noted about a song the listener left out of their taste profile. */
+const counts = (event: { trackId?: string }) => !event.trackId || !isExcluded(event.trackId);
+
 function record(event: Omit<ListeningEvent, 'id' | 'at'> & { id?: string; at?: number }) {
+  if (!counts(event)) return;
   const { id = newEventId(), at = Date.now(), ...rest } = event;
   useListeningStore.getState().add({ ...rest, id, at: new Date(at).toISOString() });
 }
@@ -29,6 +34,7 @@ function listenEvent({ artistId: _artist, at, ...listen }: Listen): ListeningEve
 }
 
 function recordListen(listen: Listen) {
+  if (!counts(listen)) return;
   useListeningStore.getState().add(listenEvent(listen));
   useListeningStore.getState().taste(listen.trackId, (t) => ({
     ...t,
@@ -53,7 +59,7 @@ export const tracker = createListenTracker({
 export function saveDraft(now = false) {
   const open = tracker.draft();
   const { draft, setDraft } = useListeningStore.getState();
-  if (!open) {
+  if (!open || !counts(open)) {
     // Under a second of the song heard, or nothing under way. A draft from before the app was closed waits for
     // `recoverDraft`; one of a listen that has been recorded was put away with it.
     return;
@@ -67,12 +73,13 @@ export function saveDraft(now = false) {
 /** A listen that was still open when the app went away is recorded as it stood. Call before following the player. */
 export function recoverDraft() {
   const { draft, add } = useListeningStore.getState();
-  if (draft && tracker.draft()?.id !== draft.id) add(draft);
+  if (draft && counts(draft) && tracker.draft()?.id !== draft.id) add(draft);
 }
 
 /** A like or unlike the listener tapped. Podcast episodes are not music signals. */
 export function recordLike(trackId: string, liked: boolean) {
   if (!trackId.startsWith('trk_')) return;
+  if (!counts({ trackId })) return;
   record({ type: liked ? 'like' : 'unlike', trackId, sessionId: tracker.sessionId() });
   useListeningStore.getState().taste(trackId, (t) => ({ ...t, liked }));
 }

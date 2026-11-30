@@ -4,7 +4,7 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CircleCheck, Download, Heart, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound } from 'lucide-react-native';
+import { CircleCheck, Download, Heart, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
 import { addToQueue } from '@/audio/music/musicEngine';
 import { queuedAhead } from '@/audio/music/queue';
 import { startMix } from '@/audio/music/startMix';
@@ -17,6 +17,10 @@ import { useMusicStore } from '@/store/musicStore';
 import { radius, useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { artistLine, artistsOf } from '@/domain/artists';
+import { setExcluded } from '@/taste/exclusions';
+import { useIsExcluded } from '@/store/tasteStore';
+import { showToast } from '@/store/toastStore';
+import { USES_BACKEND } from '@/api/blac';
 import { shareLink } from '@/utils/share';
 import { Artwork } from './Artwork';
 import { AddToPlaylistSheet } from './PlaylistSheets';
@@ -96,6 +100,7 @@ function TrackActionSheet({
   const favourite = useIsFavourite(id);
   const toggleFavourite = useFavouritesStore((s) => s.toggle);
   const download = useDownload(id);
+  const excluded = useIsExcluded(id);
   /** How many queued songs would play before this one. `null` when nothing is playing. */
   const queuedBefore = useMusicStore((s) => (s.active ? queuedAhead(s.queue, s.index, s.waiting).length : null));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -148,6 +153,12 @@ function TrackActionSheet({
   const onRemove = () => {
     haptics.warning();
     dismiss(() => options?.onRemove?.());
+  };
+
+  const onTaste = () => {
+    haptics.select();
+    setExcluded(track.id, !excluded);
+    dismiss(() => showToast(excluded ? 'Back in your taste profile' : 'Left out of your taste profile'));
   };
 
   const onShare = () => {
@@ -263,6 +274,14 @@ function TrackActionSheet({
               disabled={!!blocked && !download}
             />
             <ActionRow icon={<Share2 size={22} color={iconColor} />} label="Share" onPress={onShare} />
+            {options?.taste && USES_BACKEND ? (
+              <ActionRow
+                icon={<CircleSlash size={22} color={excluded ? colors.accent : iconColor} />}
+                label={excluded ? 'Include in my taste profile' : 'Exclude from my taste profile'}
+                detail={excluded ? "It isn't shaping your recommendations now" : "Don't let this song shape your recommendations or Your sound"}
+                onPress={onTaste}
+              />
+            ) : null}
             {artistsOf(track).some((a) => a.id) ? (
               <ActionRow icon={<UserRound size={22} color={iconColor} />} label={artistsOf(track).length > 1 ? 'Go to artists' : 'Go to artist'} detail={artistLine(track)} onPress={onArtist} />
             ) : null}
@@ -279,6 +298,8 @@ export interface TrackMenuOptions {
   onRemove?: () => void;
   /** Runs just before the menu opens another page (the full player uses it to close itself first). */
   onNavigate?: () => void;
+  /** Offers leaving the song out of the listener's taste profile (the player's menu). */
+  taste?: boolean;
   removeLabel?: string;
 }
 

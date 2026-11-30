@@ -20,6 +20,8 @@ import { useReportPlays } from '@/stats/useReportPlays';
 import { useListeningSignals } from '@/stats/useListeningSignals';
 import { useLikesSync } from '@/likes/likesSync';
 import { useYourSound } from '@/onboarding/yourSound';
+import { useTasteExclusions } from '@/taste/exclusions';
+import { useTasteStore } from '@/store/tasteStore';
 import { useSaveProgress } from '@/audio/music/useSaveProgress';
 import { useRemoveGone } from '@/offline/removeGone';
 import { useArtistWatch } from '@/studio/useArtistWatch';
@@ -46,7 +48,7 @@ import { fontSources } from '@/theme/fonts';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** True once both persisted Zustand stores have been read from AsyncStorage. */
-const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore];
+const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore, useTasteStore];
 
 function useStoresHydrated() {
   const allHydrated = () => persistedStores.every((store) => store.persist.hasHydrated());
@@ -101,6 +103,7 @@ function AppShell() {
   useArtistWatch(USES_BACKEND && hasSession && !needsCode);
   useRequireOnboarding(USES_BACKEND && hasSession && !needsCode);
   useSendOnboarding(USES_BACKEND && hasSession && !needsCode);
+  useTasteExclusions(USES_BACKEND && hasSession && !needsCode);
   useYourSound(USES_BACKEND && hasSession && !needsCode);
   useNetworkWatcher();
   useAudioMode();

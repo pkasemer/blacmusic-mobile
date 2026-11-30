@@ -259,7 +259,7 @@ export function MusicFullPlayer() {
         <Pressable
           onPress={() => {
             haptics.select();
-            menu.open(item, { onNavigate: minimise });
+            menu.open(item, { onNavigate: minimise, taste: true });
           }}
           hitSlop={8}
           accessibilityRole="button"

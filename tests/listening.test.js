@@ -311,6 +311,7 @@ function sender(answer) {
       },
     },
     '@/store/listeningStore': { useListeningStore: { getState: () => state } },
+    '@/store/tasteStore': { isExcluded: (id) => id === 'trk_out' },
   })('stats/signals');
   return { signals, state, calls };
 }
@@ -357,4 +358,13 @@ test('likes of podcast episodes are not recorded', () => {
   const t = sender(() => 0);
   t.signals.recordLike('ep_1', true);
   assert.strictEqual(t.state.pending.length, 0);
+});
+
+test('nothing is noted about a song left out of the taste profile', () => {
+  const t = sender(() => 0);
+  t.signals.recordLike('trk_out', true);
+  t.signals.recordPlaylistAdd('trk_out', 'p');
+  t.signals.recordLike('trk_in', true);
+  assert.deepStrictEqual(t.state.pending.map((e) => e.trackId), ['trk_in']);
+  assert.strictEqual(t.state.tastes.trk_out, undefined);
 });
