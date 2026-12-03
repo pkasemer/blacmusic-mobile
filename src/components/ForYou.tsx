@@ -24,9 +24,13 @@ import { AlbumShelf, ArtistShelf } from './MusicShelf';
 import { PlayButton } from './PlayButton';
 import { PlaylistCover } from './PlaylistCover';
 import { Text } from './Text';
+import { useTrackMenu } from './TrackActionSheet';
+import { TrackRow } from './TrackRow';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 const ART = 88;
+const SIDE = 12;
+const SONGS_LISTED = 4;
 const ARTISTS_SHOWN = 6;
 
 /** The first answer with anything in it, so Home does not rearrange itself with every song heard. */
@@ -43,43 +47,55 @@ function useExcluded() {
   return useMemo(() => (trackId: string) => choices?.[trackId]?.excluded === true, [choices]);
 }
 
-/** A wide card: a cover, what it is, and a button that plays it right away. */
-function PickCard({ label, title, caption, art, onPress, onPlay }: { label: string; title: string; caption: string; art: ReactNode; onPress: () => void; onPlay: () => void }) {
+interface CardProps {
+  label: string;
+  title: string;
+  caption: string;
+  art: ReactNode;
+  /** The heading opens the page of what the card holds. */
+  onPress: () => void;
+  /** Everything the card plays, and where its listed songs start in it. */
+  songs: Track[];
+  from?: number;
+  /** Plays `songs`, starting with the one at `index`. */
+  play: (index: number) => void;
+}
+
+/** A card: a cover, what it is and a button that plays it, then its first songs, each of which plays from there. */
+function PickCard({ label, title, caption, art, onPress, songs, from = 0, play }: CardProps) {
   const { colors } = useTheme();
+  const menu = useTrackMenu();
+  const listed = songs.slice(from, from + SONGS_LISTED);
   return (
-    <Pressable
-      onPress={() => {
-        haptics.select();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${title}`}
-      style={({ pressed }) => ({
-        marginHorizontal: 20,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        padding: 12,
-        borderRadius: radius.lg,
-        borderCurve: 'continuous',
-        backgroundColor: colors.surfaceAlt,
-        opacity: pressed ? 0.85 : 1,
-      })}
-    >
-      {art}
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text variant="label" color="textSecondary">
-          {label}
-        </Text>
-        <Text variant="headline" numberOfLines={2}>
-          {title}
-        </Text>
-        <Text variant="caption" color="textSecondary" numberOfLines={1}>
-          {caption}
-        </Text>
-      </View>
-      <PlayButton phase="paused" size={44} onPress={onPlay} />
-    </Pressable>
+    <View style={{ marginHorizontal: 20, paddingBottom: 4, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
+      <Pressable
+        onPress={() => {
+          haptics.select();
+          onPress();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${title}`}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: SIDE, opacity: pressed ? 0.7 : 1 })}
+      >
+        {art}
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text variant="label" color="textSecondary">
+            {label}
+          </Text>
+          <Text variant="headline" numberOfLines={2}>
+            {title}
+          </Text>
+          <Text variant="caption" color="textSecondary" numberOfLines={1}>
+            {caption}
+          </Text>
+        </View>
+        <PlayButton phase="paused" size={44} onPress={() => play(0)} />
+      </Pressable>
+      {listed.map((song, i) => (
+        <TrackRow key={song.id} item={song} inset={SIDE} onPress={() => play(from + i)} onMore={() => menu.open(song)} separator={i < listed.length - 1} />
+      ))}
+      {menu.sheet}
+    </View>
   );
 }
 
@@ -97,7 +113,8 @@ function YourSoundCard() {
       caption={`${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'} · new ones as you listen`}
       art={<PlaylistCover playlist={playlist} size={ART} />}
       onPress={() => router.push({ pathname: '/playlist/[id]', params: { id } })}
-      onPlay={() => playQueue(tracks, 0, { source: { type: 'playlist', id, name: playlist.name } })}
+      songs={tracks}
+      play={(index) => playQueue(tracks, index, { source: { type: 'playlist', id, name: playlist.name } })}
     />
   );
 }
@@ -117,7 +134,10 @@ function MixCard({ track, liked }: { track: Track; liked: boolean }) {
       caption={[`${tracks.length} songs`, track.genre].filter(Boolean).join(' · ')}
       art={<Artwork id={track.id} logoUrl={track.artworkUrl} size={ART} />}
       onPress={open}
-      onPlay={() => playQueue(tracks, 0, { shuffle: false, source: { type: 'mix', id: track.id, name: track.title } })}
+      songs={tracks}
+      // The first song is the one the heading names: the list shows what the mix adds to it.
+      from={1}
+      play={(index) => playQueue(tracks, index, { shuffle: false, source: { type: 'mix', id: track.id, name: track.title } })}
     />
   );
 }

@@ -39,6 +39,8 @@ interface Props {
   detailTone?: 'normal' | 'danger';
   /** A thin line under the row, starting at the text. Turn it off for the last row of a list. Default on. */
   separator?: boolean;
+  /** For a row inside a card: the space at its sides, and a press that shows on the card's own fill. */
+  inset?: number;
 }
 
 /**
@@ -46,7 +48,7 @@ interface Props {
  * and on the right the length (numbered lists), a play button and a three-dots button when asked for. The song that
  * is playing is picked out in purple, with moving bars over its cover. A hairline separates rows.
  */
-function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, detail, detailTone = 'normal', separator = true }: Props) {
+function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, detail, detailTone = 'normal', separator = true, inset }: Props) {
   const { colors } = useTheme();
   // Re-render only when this row's own "is it the current item / is it playing" answer changes.
   const isCurrent = useMusicStore((s) => s.active && s.queue[s.index]?.id === item.id);
@@ -67,8 +69,8 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
         gap: GAP,
         minHeight: 68,
         paddingVertical: 8,
-        paddingHorizontal: PAD,
-        backgroundColor: pressed ? colors.surfaceAlt : 'transparent',
+        paddingHorizontal: inset ?? PAD,
+        backgroundColor: pressed ? (inset === undefined ? colors.surfaceAlt : colors.border) : 'transparent',
       })}
     >
       {/* Left: a number, or the cover with moving bars on it while it plays */}
@@ -177,8 +179,8 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
           pointerEvents="none"
           style={{
             position: 'absolute',
-            left: PAD + (lead > 0 ? lead + GAP : 0),
-            right: PAD,
+            left: (inset ?? PAD) + (lead > 0 ? lead + GAP : 0),
+            right: inset ?? PAD,
             bottom: 0,
             height: StyleSheet.hairlineWidth,
             backgroundColor: colors.borderStrong,
