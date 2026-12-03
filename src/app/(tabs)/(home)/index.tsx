@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -7,6 +7,7 @@ import { artistLine, releaseLine } from '@/domain/artists';
 import { playQueue } from '@/audio/music/musicEngine';
 import { useAlbums, useFeaturedArtists, useFollowedReleases, useMyPlaylists, usePlayables, usePlaylistGroups, usePlaylists, usePodcasts } from '@/api/blac/queries';
 import { Artwork } from '@/components/Artwork';
+import { ForYou } from '@/components/ForYou';
 import { HomeHero, TILE_SIZE, type HomeFeatured, type HomeTile } from '@/components/HomeHero';
 import { AlbumShelf, ArtistShelf, PlaylistShelf, PodcastShelf } from '@/components/MusicShelf';
 import { PlaylistCover } from '@/components/PlaylistCover';
@@ -41,7 +42,14 @@ function tracksInOrder(ids: string[], items: Playable[] | undefined): Track[] {
 export default function HomeScreen() {
   const offline = useIsOffline();
   const insets = useSafeAreaInsets();
-  const refreshControl = usePullToRefresh(refreshMusic);
+  // A pull also has the personal part pick again.
+  const [round, setRound] = useState(0);
+  const refreshControl = usePullToRefresh(
+    useCallback(() => {
+      setRound((r) => r + 1);
+      return refreshMusic();
+    }, []),
+  );
   const playlists = usePlaylists();
   const groups = usePlaylistGroups();
   const myPlaylists = useMyPlaylists();
@@ -144,7 +152,8 @@ export default function HomeScreen() {
       libraryTile('recent', 'Recently played', <History size={22} color={colors.onPrimary} strokeWidth={2.4} />),
       libraryTile('playlists', 'Your playlists', <ListMusic size={22} color={colors.onPrimary} strokeWidth={2.4} />),
     ];
-    for (const p of yourPlaylists.slice(0, 2)) {
+    // "Your sound" has a card of its own further down (or is the big one), so it takes no tile.
+    for (const p of yourPlaylists.filter((x) => x.id !== yourSoundId).slice(0, 2)) {
       list.push({
         key: `pl-${p.id}`,
         title: p.name,
@@ -180,7 +189,7 @@ export default function HomeScreen() {
       });
     }
     return list;
-  }, [colors.primary, colors.onPrimary, router, yourPlaylists, recentTracks, recommendedPlaylists, albums.data]);
+  }, [colors.primary, colors.onPrimary, router, yourPlaylists, yourSoundId, recentTracks, recommendedPlaylists, albums.data]);
 
   // Editorial groups, without the playlists the user made themselves (those are under "Your playlists").
   const groupShelves = useMemo(() => {
@@ -245,7 +254,9 @@ export default function HomeScreen() {
           <ScreenState kind="empty" title="Nothing here yet" message="New songs and podcasts will show up here." />
         ) : (
           <>
-            {/* What we recommend. Likes, recently played and your playlists are in the Library. */}
+            {/* What is yours first. Likes, recently played and your playlists are in the Library. */}
+            <ForYou key={round} newReleases={newReleases.data ?? []} withYourSound={featured?.label !== 'Made for you'} />
+            {/* Then what we recommend to everyone. */}
             <AlbumShelf title="New releases" albums={newReleases.data} more={{ list: 'new-releases' }} />
             <ArtistShelf title="Featured artists" artists={artists.data} more={{ list: 'featured-artists' }} />
             <AlbumShelf title="Featured releases" albums={albums.data} more={{ list: 'featured-albums' }} />
