@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { releaseLine } from '@/domain/artists';
 import { useMoreList } from '@/api/blac/queries';
+import { TrackRowsSkeleton } from '@/components/Skeleton';
 import { Artwork } from '@/components/Artwork';
 import { Avatar } from '@/components/Avatar';
 import { PlaylistCover } from '@/components/PlaylistCover';
@@ -107,7 +108,7 @@ export default function MoreScreen() {
         }}
         ListEmptyComponent={
           query.isPending ? (
-            <ActivityIndicator color={colors.accent} style={{ paddingVertical: 32 }} />
+            <TrackRowsSkeleton count={8} />
           ) : query.isError ? (
             <ScreenState kind="error" title="Can't load this list" message="Check your connection and try again." actionLabel="Try again" onAction={() => void query.refetch()} />
           ) : (

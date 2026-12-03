@@ -1,4 +1,4 @@
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';
 import { fetchMix, mixKey, type Mix } from '@/audio/music/mixData';
 import { playQueue } from '@/audio/music/musicEngine';
+import { DetailSkeleton } from '@/components/DetailSkeleton';
 import { Artwork } from '@/components/Artwork';
 import { DownloadAllButton } from '@/components/CollectionActions';
 import { DetailActions } from '@/components/DetailActions';
@@ -41,14 +42,7 @@ export default function MixScreen() {
   const query = useMix(id);
 
   if (query.isPending) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.accent} />
-        <Text variant="body" color="textSecondary">
-          Making your mix…
-        </Text>
-      </View>
-    );
+    return <DetailSkeleton label="Making your mix" />;
   }
   const mix = query.data;
   if (!mix) {

@@ -7,6 +7,7 @@ import { Artwork } from '@/components/Artwork';
 import { ShareLinkButton } from '@/components/CollectionActions';
 import { DetailActions } from '@/components/DetailActions';
 import { ScreenState } from '@/components/ScreenState';
+import { Skeleton, SkeletonGroup, TrackRowsSkeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { TrackRow } from '@/components/TrackRow';
 import { useTheme } from '@/theme';
@@ -29,10 +30,19 @@ export default function PodcastScreen() {
       ListHeaderComponent={
         <View style={{ paddingBottom: 12 }}>
         <View style={{ alignItems: 'center', gap: 10, padding: 20, paddingBottom: 30 }}>
-          <Artwork id={id} logoUrl={podcast?.artworkUrl ?? null} size={180} />
-          <Text variant="title" style={{ textAlign: 'center' }}>
-            {podcast?.title ?? 'Podcast'}
-          </Text>
+          {podcasts.isLoading ? (
+            <SkeletonGroup style={{ alignItems: 'center', alignSelf: 'stretch', gap: 12 }}>
+              <Skeleton width={180} height={180} rounded={12} />
+              <Skeleton width="55%" height={22} />
+              <Skeleton width="35%" height={13} />
+            </SkeletonGroup>
+          ) : null}
+          {podcasts.isLoading ? null : <Artwork id={id} logoUrl={podcast?.artworkUrl ?? null} size={180} />}
+          {podcasts.isLoading ? null : (
+            <Text variant="title" style={{ textAlign: 'center' }}>
+              {podcast?.title ?? 'Podcast'}
+            </Text>
+          )}
           <Text variant="body" color="textSecondary" style={{ textAlign: 'center' }}>
             {podcast?.host ? `Hosted by ${podcast.host}` : ''}
           </Text>
@@ -58,7 +68,7 @@ export default function PodcastScreen() {
         </View>
       }
       ListEmptyComponent={
-        episodes.isPending ? undefined : <ScreenState kind="empty" title="No episodes yet" message="New episodes will show up here." />
+        episodes.isLoading ? <TrackRowsSkeleton count={5} /> : <ScreenState kind="empty" title="No episodes yet" message="New episodes will show up here." />
       }
       contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
     />

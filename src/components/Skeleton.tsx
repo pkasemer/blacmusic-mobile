@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -9,14 +9,16 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { radius, useTheme } from '@/theme';
 
 /**
- * Skeleton loading placeholders: flat blocks shaped like the content that is about to appear,
- * pulsing gently together. Wrap a set of blocks in `SkeletonGroup` so they share one animation and
- * are announced to screen readers as a single "Loading". With Reduce Motion on, they stay still.
+ * Skeleton loading placeholders: flat blocks shaped like the content that is about to appear, with a soft light
+ * sweeping across them together. Wrap a set of blocks in `SkeletonGroup` so they share one animation and are announced
+ * to screen readers as a single "Loading". With Reduce Motion on, they stay still.
  */
-const PulseContext = createContext<SharedValue<number> | null>(null);
+const SweepContext = createContext<SharedValue<number> | null>(null);
+const SWEEP_MS = 1400;
 
 export function SkeletonGroup({
   children,
@@ -27,7 +29,7 @@ export function SkeletonGroup({
   label?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const pulse = useSharedValue(0);
+  const sweep = useSharedValue(0);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -37,16 +39,13 @@ export function SkeletonGroup({
   }, []);
 
   useEffect(() => {
-    if (reduceMotion) {
-      pulse.value = 0;
-      return;
-    }
-    pulse.value = withRepeat(withTiming(1, { duration: 950, easing: Easing.inOut(Easing.ease) }), -1, true);
-    return () => cancelAnimation(pulse);
-  }, [reduceMotion, pulse]);
+    if (reduceMotion) return;
+    sweep.value = withRepeat(withTiming(1, { duration: SWEEP_MS, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(sweep);
+  }, [reduceMotion, sweep]);
 
   return (
-    <PulseContext.Provider value={pulse}>
+    <SweepContext.Provider value={reduceMotion ? null : sweep}>
       <View
         accessible
         accessibilityRole="progressbar"
@@ -56,7 +55,7 @@ export function SkeletonGroup({
       >
         {children}
       </View>
-    </PulseContext.Provider>
+    </SweepContext.Provider>
   );
 }
 
@@ -73,17 +72,29 @@ export function Skeleton({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, isDark } = useTheme();
-  const pulse = useContext(PulseContext);
-  const animated = useAnimatedStyle(() => ({ opacity: pulse ? 0.5 + pulse.value * 0.5 : 1 }));
+  const sweep = useContext(SweepContext);
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  // From just off the left edge to just off the right one.
+  const moving = useAnimatedStyle(() => ({ left: `${sweep ? sweep.value * 200 - 100 : -100}%` }));
+  const light = isDark ? 0.09 : 0.75;
 
   return (
-    <Animated.View
-      style={[
-        { width, height, borderRadius: rounded, backgroundColor: isDark ? colors.surfaceAlt : colors.border },
-        style,
-        animated,
-      ]}
-    />
+    <View style={[{ width, height, borderRadius: rounded, overflow: 'hidden', backgroundColor: isDark ? colors.surfaceAlt : colors.border }, style]}>
+      {sweep ? (
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: '100%' }, moving]}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
+                <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={light} />
+                <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${id})`} />
+          </Svg>
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
@@ -105,11 +116,27 @@ function SkeletonCard({ children, style }: { children: ReactNode; style?: StyleP
 /** Looks like a song row: cover, two lines of text, a length. */
 export function TrackRowSkeleton() {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 }}>
-      <Skeleton width={48} height={48} rounded={radius.card} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 8, paddingHorizontal: 20 }}>
+      <Skeleton width={52} height={52} rounded={radius.card} />
       <View style={{ flex: 1, gap: 7 }}>
         <Skeleton width="58%" height={14} />
         <Skeleton width="36%" height={11} />
+      </View>
+      <Skeleton width={28} height={11} />
+    </View>
+  );
+}
+
+/** A row of a numbered track list: the number, two lines of text, a length. */
+export function NumberedRowSkeleton() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 8, paddingHorizontal: 20 }}>
+      <View style={{ width: 28, alignItems: 'center' }}>
+        <Skeleton width={12} height={12} />
+      </View>
+      <View style={{ flex: 1, gap: 7 }}>
+        <Skeleton width="54%" height={14} />
+        <Skeleton width="32%" height={11} />
       </View>
       <Skeleton width={28} height={11} />
     </View>
@@ -127,15 +154,15 @@ export function TrackRowsSkeleton({ count = 7 }: { count?: number }) {
   );
 }
 
-/** Looks like a shelf: a section title and a few square covers. */
-function ShelfSkeleton({ titleWidth = 110 }: { titleWidth?: number }) {
+/** Looks like a shelf: a section title and a few square covers, or round pictures for artists. */
+export function ShelfSkeleton({ titleWidth = 110, round }: { titleWidth?: number; round?: boolean }) {
   return (
     <View style={{ gap: 14 }}>
       <Skeleton width={titleWidth} height={22} style={{ marginHorizontal: 20 }} />
       <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 20, overflow: 'hidden' }}>
         {[0, 1, 2].map((i) => (
           <View key={i} style={{ width: 140, gap: 8 }}>
-            <Skeleton width={140} height={140} rounded={radius.card} />
+            <Skeleton width={140} height={140} rounded={round ? 70 : radius.card} />
             <View style={{ gap: 6 }}>
               <Skeleton width="70%" height={14} />
               <Skeleton width="50%" height={11} />
@@ -144,6 +171,15 @@ function ShelfSkeleton({ titleWidth = 110 }: { titleWidth?: number }) {
         ))}
       </View>
     </View>
+  );
+}
+
+/** One shelf still on its way, further down a page that is already showing. */
+export function LoadingShelf({ round }: { round?: boolean }) {
+  return (
+    <SkeletonGroup>
+      <ShelfSkeleton round={round} />
+    </SkeletonGroup>
   );
 }
 

@@ -31,6 +31,9 @@ const BELOW_BUTTON = 20;
 /** How far the colour layer reaches above the page, behind the status bar and the back button. */
 const REACH_UP = 400;
 
+/** The space above a hero's content, for the status bar and the back button where the system does not leave it. */
+export const heroTopPadding = (statusBar: number) => (Platform.OS === 'ios' ? BELOW_BUTTON : statusBar + NAV_BAR + BELOW_BUTTON);
+
 /**
  * Tracks how far a detail page is scrolled. Give `onScroll` to an `Animated.ScrollView` (with
  * `scrollEventThrottle={16}`) and `scrollY` to `DetailHero`, so the colour can stretch when the page is pulled down.
@@ -152,7 +155,7 @@ export function DetailHero({
         </Animated.View>
       ) : null}
       <InkContext.Provider value={ink}>
-        <View style={{ paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? BELOW_BUTTON : insets.top + NAV_BAR + BELOW_BUTTON, paddingBottom: 22, alignItems: 'center', gap: 8 }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: heroTopPadding(insets.top), paddingBottom: 22, alignItems: 'center', gap: 8 }}>
           {children}
         </View>
       </InkContext.Provider>

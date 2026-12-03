@@ -6,6 +6,7 @@ import { File } from 'expo-file-system';
 import { AlertCircle, CalendarClock, ChartNoAxesColumn, CheckCircle2, Circle, Globe, Hourglass, Lock, MessageSquareQuote, Pause, PencilLine, Play, Plus, RefreshCw, RotateCcw, Trash2, Users, X, type LucideIcon } from 'lucide-react-native';
 import { useRelease } from '@/api/blac/queries';
 import { studioApi, type PendingUpload } from '@/api/blac/studio';
+import { DetailSkeleton } from '@/components/DetailSkeleton';
 import { ReleaseStatsSheet } from '@/components/ReleaseStatsSheet';
 import { useReleaseCredits } from '@/api/blac/credits';
 import { queryClient } from '@/api/queryClient';
@@ -249,11 +250,7 @@ function ReleaseScreen() {
   };
 
   if (release.isPending) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: g.page }}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
-    );
+    return <DetailSkeleton label="Loading release" numbered />;
   }
   if (!data) {
     return (

@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DetailSkeleton } from '@/components/DetailSkeleton';
+import { LoadingShelf, TrackRowsSkeleton } from '@/components/Skeleton';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { blacApi, USES_BACKEND } from '@/api/blac';
 import { musicKeys, useArtist, useArtistAlbums, useArtistTracks, useRelatedArtists } from '@/api/blac/queries';
@@ -94,11 +96,7 @@ export default function ArtistScreen() {
   const menu = useTrackMenu();
 
   if (artist.isPending) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
-    );
+    return <DetailSkeleton label="Loading artist" round coverMax={260} numbered shelf />;
   }
   const data = artist.data;
   if (!data) {
@@ -173,15 +171,16 @@ export default function ArtistScreen() {
               </Pressable>
             ) : null}
           </View>
-        ) : popular.isPending ? (
-          <ActivityIndicator color={colors.accent} />
+        ) : popular.isLoading ? (
+          <TrackRowsSkeleton count={4} />
         ) : null}
 
+        {albums.isLoading ? <LoadingShelf /> : null}
         <LatestRelease albums={albums.data} />
 
         <AlbumShelf title="Popular releases" albums={byPopularity(albums.data, tracks)} more={{ list: 'artist-releases', ref: data.id }} />
 
-        <ArtistShelf title="Fans also like" artists={related.data} more={{ list: 'related-artists', ref: data.id }} />
+        {related.isLoading ? <LoadingShelf round /> : <ArtistShelf title="Fans also like" artists={related.data} more={{ list: 'related-artists', ref: data.id }} />}
 
         {data.bio ? (
           <View style={{ gap: 12, paddingHorizontal: 20 }}>

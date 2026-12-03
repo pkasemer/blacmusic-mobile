@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DetailSkeleton } from '@/components/DetailSkeleton';
+import { LoadingShelf } from '@/components/Skeleton';
 import { SongArtistsSheet } from '@/components/SongArtistsSheet';
 import { artistsOf, featuredSuffix, releaseLine, releaseWithFeatures } from '@/domain/artists';
 import { useAlbum, useRelatedAlbums } from '@/api/blac/queries';
@@ -38,11 +40,7 @@ export default function AlbumScreen() {
   const cover = useHeroCoverSize();
 
   if (query.isPending) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
-    );
+    return <DetailSkeleton label="Loading album" numbered shelf />;
   }
   const data = query.data;
   if (!data) {
@@ -127,7 +125,7 @@ export default function AlbumScreen() {
 
         <CreditsSection credits={credits.data} perTrack={tracks.length > 1} />
 
-        <AlbumShelf title="Related releases" albums={related.data} more={{ list: 'related-albums', ref: album.id }} />
+        {related.isLoading ? <LoadingShelf /> : <AlbumShelf title="Related releases" albums={related.data} more={{ list: 'related-albums', ref: album.id }} />}
       </Animated.ScrollView>
       {menu.sheet}
       <SongArtistsSheet track={showingArtists ? album : null} onClose={() => setShowingArtists(false)} onOpen={(artistId) => router.push({ pathname: '/artist/[id]', params: { id: artistId } })} />

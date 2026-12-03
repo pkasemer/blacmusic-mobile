@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, Disc3, ListEnd, ListPlus, UserRound } from 'lucide-react-native';
 import { useArtistTracks, useTrack } from '@/api/blac/queries';
 import { useTrackCredits } from '@/api/blac/credits';
+import { DetailSkeleton } from '@/components/DetailSkeleton';
+import { TrackRowsSkeleton } from '@/components/Skeleton';
 import { CreditsSection } from '@/components/CreditsSection';
 import { addToQueue, playQueue } from '@/audio/music/musicEngine';
 import { formatTime } from '@/audio/music/queue';
@@ -100,11 +102,7 @@ export default function TrackScreen() {
   const [showingArtists, setShowingArtists] = useState(false);
 
   if (query.isPending) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
-    );
+    return <DetailSkeleton label="Loading song" />;
   }
   if (!track) {
     return (
@@ -193,6 +191,7 @@ export default function TrackScreen() {
 
         <CreditsSection credits={credits.data} />
 
+        {more.isLoading ? <TrackRowsSkeleton count={3} /> : null}
         {others.length > 0 ? (
           <View style={{ gap: 8 }}>
             <Text variant="title" style={{ paddingHorizontal: 20 }}>
