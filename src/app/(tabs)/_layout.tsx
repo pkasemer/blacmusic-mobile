@@ -40,7 +40,8 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="(library)" contentStyle={{ backgroundColor: colors.bg }}>
-        <NativeTabs.Trigger.Icon sf={{ default: 'music.note.list', selected: 'music.note.list' }} md="library_music" />
+        {/* Entypo's folder, drawn as an image: the bar tints it like its other icons */}
+        <NativeTabs.Trigger.Icon src={require('../../../assets/icons/tab-library.png')} renderingMode="template" />
         <NativeTabs.Trigger.Label>Library</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 

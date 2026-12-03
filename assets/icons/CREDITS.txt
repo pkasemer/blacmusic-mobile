@@ -1,0 +1,2 @@
+tab-library*.png: the "folder" pictogram from Entypo+ by Daniel Bruce (entypo.com), CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), resized.
