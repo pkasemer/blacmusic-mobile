@@ -7,6 +7,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueries } from '@tanstack/react-query';
+import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';
 import { musicKeys, usePlayables, usePlaylist } from '@/api/blac/queries';
 import { fetchMix, mixKey } from '@/audio/music/mixData';
@@ -86,7 +87,7 @@ function PickCard({ title, caption, art, onPress, songs, play }: CardProps) {
       >
         {art}
         <View style={{ flex: 1, gap: 1 }}>
-          <Text variant="headline" numberOfLines={1} style={art ? { fontSize: 17, lineHeight: 22, fontWeight: '700' } : { fontSize: 19, lineHeight: 25, fontWeight: '800', letterSpacing: -0.3 }}>
+          <Text variant="headline" numberOfLines={art ? 1 : 3} style={art ? { fontSize: 17, lineHeight: 22, fontWeight: '700' } : { fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.3 }}>
             {title}
           </Text>
           <Text variant="caption" color="textSecondary" numberOfLines={1}>
@@ -169,7 +170,7 @@ function useMixSections(round: number): Section[] {
     // The song it is based on leads the list, so the card's title can say why it is here.
     const node = (
       <PickCard
-        title={liked ? 'Because you liked' : 'Because you played'}
+        title={`Because you ${liked ? 'liked' : 'played'} ${track.title} by ${artistLine(track)}`}
         // Said as it is: a mix is songs of the same genre.
         caption={[`${tracks.length} songs`, track.genre].filter(Boolean).join(' · ')}
         onPress={open}
