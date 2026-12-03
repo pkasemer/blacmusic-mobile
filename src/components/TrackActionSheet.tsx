@@ -30,7 +30,8 @@ import { Text } from './Text';
 
 /**
  * The "more" menu for one song, as a sheet that slides up from the bottom. At the top, the song; then what is done most
- * (like, add to a playlist, download, share) side by side; then rows in groups: playing, going somewhere, and the rest.
+ * (like, add to a playlist, download) side by side; then rows in groups: playing, going somewhere, the rest, and last
+ * sharing on its own.
  * `track` is the song to show it for, or `null` for closed.
  */
 function TrackActionSheet({
@@ -192,7 +193,6 @@ function TrackActionSheet({
             disabled={!!blocked && !download}
             onPress={onDownload}
           />
-          <QuickAction icon={<Share2 size={ICON} color={iconColor} />} label="Share" hint="Share" onPress={onShare} />
         </View>
         {blocked && !download ? (
           <Text variant="caption" color="textSecondary" style={{ paddingHorizontal: 20, textAlign: 'center' }}>
@@ -239,6 +239,10 @@ function TrackActionSheet({
             {options?.onRemove ? <MenuRow icon={<ListMinus size={ICON} color={colors.danger} />} label={options.removeLabel ?? 'Remove from this playlist'} danger onPress={onRemove} /> : null}
           </MenuGroup>
         ) : null}
+
+        <MenuGroup>
+          <MenuRow icon={<Share2 size={ICON} color={iconColor} />} label="Share" onPress={onShare} />
+        </MenuGroup>
       </ScrollView>
     </View>
   );
