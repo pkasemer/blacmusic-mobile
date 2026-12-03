@@ -54,9 +54,9 @@ export function DownloadGroupCard({ group, round, onMore }: { group: DownloadGro
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={`Play ${group.title}`}
-          style={({ pressed }) => ({ width: 40, height: 40, marginLeft: 8, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 })}
+          style={({ pressed }) => ({ width: 40, height: 40, marginLeft: 8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
         >
-          <Play size={15} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} style={{ marginLeft: 2 }} />
+          <Play size={18} color={colors.text} fill={colors.text} strokeWidth={0} />
         </Pressable>
       </View>
       {open

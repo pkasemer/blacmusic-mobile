@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { usePathname, useRouter } from 'expo-router';
-import { CircleCheck, Disc3, Download, Heart, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
+import { CircleCheck, Disc3, Download, Heart, Info, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
 import { addToQueue } from '@/audio/music/musicEngine';
 import { queuedAhead } from '@/audio/music/queue';
 import { startMix } from '@/audio/music/startMix';
@@ -133,6 +133,15 @@ function TrackActionSheet({
     });
   };
 
+  const onThatSong = pathname === `/track/${track.id}`;
+  const onSong = () => {
+    haptics.select();
+    dismiss(() => {
+      options?.onNavigate?.();
+      if (!onThatSong) router.push({ pathname: '/track/[id]', params: { id: track.id } });
+    });
+  };
+
   const onMix = async () => {
     haptics.select();
     setMixBusy(true);
@@ -152,6 +161,7 @@ function TrackActionSheet({
   const artists = artistsOf(track);
   const canGoToAlbum = !!releaseId && (!onThatAlbum || !!options?.onNavigate);
   const canGoToArtist = artists.some((a) => a.id);
+  const canGoToSong = !onThatSong || !!options?.onNavigate;
   const offersTaste = !!options?.taste && USES_BACKEND;
 
   return (
@@ -216,8 +226,9 @@ function TrackActionSheet({
           />
         </MenuGroup>
 
-        {canGoToAlbum || canGoToArtist ? (
+        {canGoToSong || canGoToAlbum || canGoToArtist ? (
           <MenuGroup>
+            {canGoToSong ? <MenuRow icon={<Info size={ICON} color={iconColor} />} label="Song details" opens onPress={onSong} /> : null}
             {canGoToAlbum ? <MenuRow icon={<Disc3 size={ICON} color={iconColor} />} label="Go to album" value={track.albumTitle ?? undefined} opens onPress={onAlbum} /> : null}
             {canGoToArtist ? (
               <MenuRow icon={<UserRound size={ICON} color={iconColor} />} label={artists.length > 1 ? 'Go to artists' : 'Go to artist'} value={artistLine(track)} opens onPress={onArtist} />

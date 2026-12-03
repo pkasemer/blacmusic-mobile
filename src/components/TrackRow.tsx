@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ArrowDownCircle, CircleArrowDown, Ellipsis, Play } from 'lucide-react-native';
+import { ArrowDownCircle, CircleArrowDown, Ellipsis } from 'lucide-react-native';
 import { formatTime } from '@/audio/music/queue';
 import { artistLine } from '@/domain/artists';
 import type { Playable } from '@/domain/types';
@@ -34,8 +34,6 @@ interface Props {
   compact?: boolean;
   /** Show this number instead of the cover, as in an album's track list. Numbered rows also show the length. */
   index?: number;
-  /** When set, the row shows a small play button; `onPress` can then open a details page instead of playing. */
-  onPlay?: () => void;
   /** When set, the row ends with a three-dots button that calls this (to open the song's menu). */
   onMore?: () => void;
   /** A small label before the artist, such as "Song" in search results. */
@@ -55,10 +53,10 @@ interface Props {
 
 /**
  * One row in a song or episode list. A cover (or a number in album lists) on the left, the title above the artist,
- * and on the right the length (numbered lists), a play button and a three-dots button when asked for. The song that
+ * and on the right the length (numbered lists) and a three-dots button when asked for. The song that
  * is playing is picked out in purple, with moving bars over its cover. A hairline separates rows.
  */
-function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, detail, detailTone = 'normal', separator = true, inCard, end, label }: Props) {
+function TrackRowBase({ item, onPress, compact, index, onMore, tag, detail, detailTone = 'normal', separator = true, inCard, end, label }: Props) {
   const { colors } = useTheme();
   // Re-render only when this row's own "is it the current item / is it playing" answer changes.
   const isCurrent = useMusicStore((s) => s.active && s.queue[s.index]?.id === item.id);
@@ -75,7 +73,7 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label ?? (onPlay ? `${item.title}, ${subtitleOf(item)}. Open details` : `Play ${item.title}, ${subtitleOf(item)}`)}
+      accessibilityLabel={label ?? `Play ${item.title}, ${subtitleOf(item)}`}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -150,30 +148,11 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
         </View>
       </View>
 
-      {/* Right: length (numbered lists), play, more */}
+      {/* Right: length (numbered lists), more */}
       {index !== undefined ? (
         <Text variant="caption" color="textTertiary" style={{ fontVariant: ['tabular-nums'] }}>
           {formatTime(item.durationSec)}
         </Text>
-      ) : null}
-      {onPlay ? (
-        <Pressable
-          onPress={onPlay}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Play ${item.title}`}
-          style={({ pressed }) => ({
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.primary,
-            opacity: pressed ? 0.8 : 1,
-          })}
-        >
-          <Play size={15} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} style={{ marginLeft: 1 }} />
-        </Pressable>
       ) : null}
       {onMore ? (
         <Pressable

@@ -126,6 +126,7 @@ function OnlineSearch() {
   const refreshControl = usePullToRefresh(refreshMusic);
   const menu = useTrackMenu();
   const open = useOpen();
+  const remember = useRecentSearchStore((s) => s.record);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query.trim(), 300);
@@ -244,11 +245,14 @@ function OnlineSearch() {
           separator={!last}
           onPress={() => {
             dismissKeyboard();
-            open('track', track.id, { kind: 'track', id: track.id, title: track.title, subtitle: artistLine(track), imageUrl: track.artworkUrl, verified: track.artistVerified, tag: 'Song' });
-          }}
-          onPlay={() => {
-            dismissKeyboard();
-            playQueue(trackList, item.index, { source });
+            if (searching) {
+              // Found by searching: that song plays, and the other results stay out of the queue.
+              remember({ kind: 'track', id: track.id, title: track.title, subtitle: artistLine(track), imageUrl: track.artworkUrl, verified: track.artistVerified, tag: 'Song' });
+              playQueue([track], 0, { source });
+            } else {
+              // The chart shown before anything is typed plays on from here.
+              playQueue(trackList, item.index, { source });
+            }
           }}
           onMore={() => menu.open(track)}
         />

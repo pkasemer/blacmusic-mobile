@@ -98,9 +98,9 @@ function SongsCard({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={playLabel}
-          style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.text, opacity: pressed ? 0.8 : 1 })}
+          style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
         >
-          <Play size={20} color={colors.bg} fill={colors.bg} strokeWidth={0} style={{ marginLeft: 2 }} />
+          <Play size={24} color={colors.text} fill={colors.text} strokeWidth={0} />
         </Pressable>
       ) : null}
     </GradientSurface>

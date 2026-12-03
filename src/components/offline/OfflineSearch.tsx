@@ -74,7 +74,8 @@ export function OfflineSearch() {
         renderItem={({ item, index }) => (
           <TrackRow
             item={item}
-            onPress={() => playQueue(found, index, { shuffle: false, source: { type: 'downloads' } })}
+            // A song searched for plays by itself; the plain list of downloads plays on from the tapped one.
+            onPress={() => playQueue(typed ? [item] : found, typed ? 0 : index, { shuffle: false, source: { type: 'downloads' } })}
             onMore={item.kind === 'track' ? () => menu.open(item) : undefined}
             separator={index < found.length - 1}
           />
