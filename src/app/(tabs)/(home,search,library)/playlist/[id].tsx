@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pencil } from 'lucide-react-native';
+import { Pencil, Search } from 'lucide-react-native';
 import { blacApi } from '@/api/blac';
 import { refreshPlaylistQueries } from '@/api/blac/playlistCache';
 import { usePlaylist } from '@/api/blac/queries';
 import { playQueue } from '@/audio/music/musicEngine';
+import { AddSongsSheet } from '@/components/AddSongsSheet';
 import { DownloadAllButton, ShareLinkButton } from '@/components/CollectionActions';
 import { DetailHero, HeroCover, HeroMeta, HeroTitle, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
 import { ActionButton, DetailActions, useSecondaryButton } from '@/components/DetailActions';
@@ -35,6 +36,7 @@ export default function PlaylistScreen() {
   const router = useRouter();
   const me = useAuthStore((s) => s.user?.id);
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const query = usePlaylist(id);
   const cover = useHeroCoverSize();
 
@@ -135,9 +137,37 @@ export default function PlaylistScreen() {
           ]}
         />
 
+        {/* Looks like a search box, and opens the one that adds */}
+        {mine ? (
+          <Pressable
+            onPress={() => {
+              haptics.select();
+              setAdding(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Search songs to add"
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              marginHorizontal: 20,
+              paddingHorizontal: 14,
+              height: 46,
+              borderRadius: 12,
+              backgroundColor: colors.surfaceAlt,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Search size={18} color={colors.textSecondary} />
+            <Text variant="body" color="textSecondary">
+              Search songs to add
+            </Text>
+          </Pressable>
+        ) : null}
+
         {tracks.length === 0 ? (
           <Text variant="body" color="textSecondary" style={{ paddingHorizontal: 20, textAlign: 'center' }}>
-            {mine ? 'No songs yet. Open the ••• menu on any song and choose Add to playlist.' : 'This playlist has no songs yet.'}
+            {mine ? 'No songs yet. Search above and tap + to add them.' : 'This playlist has no songs yet.'}
           </Text>
         ) : (
           <View>
@@ -154,6 +184,7 @@ export default function PlaylistScreen() {
         )}
       </Animated.ScrollView>
       {menu.sheet}
+      {mine ? <AddSongsSheet visible={adding} playlist={playlist} trackIds={tracks.map((t) => t.id)} onClose={() => setAdding(false)} /> : null}
       <PlaylistFormSheet visible={editing} onClose={() => setEditing(false)} playlist={playlist} onDeleted={() => router.back()} />
     </TabScreen>
   );

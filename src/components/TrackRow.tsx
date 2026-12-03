@@ -47,6 +47,10 @@ interface Props {
   separator?: boolean;
   /** A closer-set row for inside a card, on the card's measures (`CARD_ROW`). */
   inCard?: boolean;
+  /** A control of your own at the end of the row. */
+  end?: React.ReactNode;
+  /** Said by screen readers when pressing the row does something other than play or open it. */
+  label?: string;
 }
 
 /**
@@ -54,7 +58,7 @@ interface Props {
  * and on the right the length (numbered lists), a play button and a three-dots button when asked for. The song that
  * is playing is picked out in purple, with moving bars over its cover. A hairline separates rows.
  */
-function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, detail, detailTone = 'normal', separator = true, inCard }: Props) {
+function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, detail, detailTone = 'normal', separator = true, inCard, end, label }: Props) {
   const { colors } = useTheme();
   // Re-render only when this row's own "is it the current item / is it playing" answer changes.
   const isCurrent = useMusicStore((s) => s.active && s.queue[s.index]?.id === item.id);
@@ -71,7 +75,7 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={onPlay ? `${item.title}, ${subtitleOf(item)}. Open details` : `Play ${item.title}, ${subtitleOf(item)}`}
+      accessibilityLabel={label ?? (onPlay ? `${item.title}, ${subtitleOf(item)}. Open details` : `Play ${item.title}, ${subtitleOf(item)}`)}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -185,6 +189,8 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
           <Ellipsis size={20} color={colors.textSecondary} />
         </Pressable>
       ) : null}
+
+      {end}
 
       {/* Separator: starts under the text, not under the cover */}
       {separator ? (
