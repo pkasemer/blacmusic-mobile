@@ -20,7 +20,6 @@ import { useTasteStore } from '@/store/tasteStore';
 import { useYourSoundStore } from '@/store/yourSoundStore';
 import { radius, useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
-import { Artwork } from './Artwork';
 import { AlbumShelf, ArtistShelf, ShelfHeader } from './MusicShelf';
 import { PlayButton } from './PlayButton';
 import { PlaylistCover } from './PlaylistCover';
@@ -55,49 +54,57 @@ function useExcluded() {
 interface CardProps {
   title: string;
   caption: string;
-  art: ReactNode;
+  /** A cover beside the heading. A card without one has its section's title there instead, with "More". */
+  art?: ReactNode;
   /** The heading opens the page of what the card holds. */
   onPress: () => void;
-  /** Everything the card plays, and where its listed songs start in it. */
+  /** Everything the card plays; the first few are listed. */
   songs: Track[];
-  from?: number;
   /** Plays `songs`, starting with the one at `index`. */
   play: (index: number) => void;
 }
 
 /**
- * A card: a cover, what it is and a button that plays it, then its first songs, each of which plays from there. The
- * heading and the rows share one grid: covers on the left edge, names in one column, buttons in one at the end.
+ * A card: what it is and a button that plays it, then its first songs, each of which plays from there. The heading and
+ * the rows share one grid: covers on the left edge, names in one column, buttons in one at the end.
  */
-function PickCard({ title, caption, art, onPress, songs, from = 0, play }: CardProps) {
+function PickCard({ title, caption, art, onPress, songs, play }: CardProps) {
   const { colors } = useTheme();
   const menu = useTrackMenu();
-  const listed = songs.slice(from, from + SONGS_LISTED);
+  const listed = songs.slice(0, SONGS_LISTED);
+  const open = () => {
+    haptics.select();
+    onPress();
+  };
   return (
     <View style={{ marginHorizontal: 20, paddingBottom: 4, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
       <Pressable
-        onPress={() => {
-          haptics.select();
-          onPress();
-        }}
+        onPress={open}
         accessibilityRole="button"
         accessibilityLabel={`Open ${title}`}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: CARD_ROW.gap, padding: CARD_ROW.pad, opacity: pressed ? 0.7 : 1 })}
       >
         {art}
         <View style={{ flex: 1, gap: 1 }}>
-          <Text variant="headline" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}>
+          <Text variant="headline" numberOfLines={1} style={art ? { fontSize: 17, lineHeight: 22, fontWeight: '700' } : { fontSize: 19, lineHeight: 25, fontWeight: '800', letterSpacing: -0.3 }}>
             {title}
           </Text>
           <Text variant="caption" color="textSecondary" numberOfLines={1}>
             {caption}
           </Text>
         </View>
+        {art ? null : (
+          <Pressable onPress={open} hitSlop={10} accessibilityRole="button" accessibilityLabel={`More ${title}`}>
+            <Text variant="bodyStrong" color="accent">
+              More
+            </Text>
+          </Pressable>
+        )}
         <PlayButton phase="paused" size={CARD_ROW.end} onPress={() => play(0)} />
       </Pressable>
       <View style={{ height: StyleSheet.hairlineWidth, marginHorizontal: CARD_ROW.pad, marginBottom: 4, backgroundColor: colors.borderStrong }} />
       {listed.map((song, i) => (
-        <TrackRow key={song.id} item={song} inCard onPress={() => play(from + i)} onMore={() => menu.open(song)} separator={false} />
+        <TrackRow key={song.id} item={song} inCard onPress={() => play(i)} onMore={() => menu.open(song)} separator={false} />
       ))}
       {menu.sheet}
     </View>
@@ -159,20 +166,16 @@ function useMixSections(round: number): Section[] {
     if (!mix || mix.tracks.length < SMALLEST_MIX) return [];
     const tracks = [mix.reference, ...mix.tracks];
     const open = () => router.push({ pathname: '/mix/[id]', params: { id: track.id } });
+    // The song it is based on leads the list, so the card's title can say why it is here.
     const node = (
-      <Titled title={liked ? 'Because you liked' : 'Because you played'} onMore={open}>
-        <PickCard
-          title={track.title}
-          // Said as it is: a mix is songs of the same genre.
-          caption={[`${tracks.length} songs`, track.genre].filter(Boolean).join(' · ')}
-          art={<Artwork id={track.id} logoUrl={track.artworkUrl} size={CARD_ROW.art} />}
-          onPress={open}
-          songs={tracks}
-          // The first song is the one the card names: the list shows what the mix adds to it.
-          from={1}
-          play={(index) => playQueue(tracks, index, { shuffle: false, source: { type: 'mix', id: track.id, name: track.title } })}
-        />
-      </Titled>
+      <PickCard
+        title={liked ? 'Because you liked' : 'Because you played'}
+        // Said as it is: a mix is songs of the same genre.
+        caption={[`${tracks.length} songs`, track.genre].filter(Boolean).join(' · ')}
+        onPress={open}
+        songs={tracks}
+        play={(index) => playQueue(tracks, index, { shuffle: false, source: { type: 'mix', id: track.id, name: track.title } })}
+      />
     );
     return [{ key: `mix-${track.id}`, node }];
   });
