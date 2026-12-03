@@ -102,11 +102,11 @@ function PickCard({ title, caption, art, onPress, songs, from = 0, play }: CardP
   );
 }
 
-/** A section title with its card below. */
-function Titled({ title, children }: { title: string; children: ReactNode }) {
+/** A section title, with "More" opening the card's own page, and the card below. */
+function Titled({ title, onMore, children }: { title: string; onMore: () => void; children: ReactNode }) {
   return (
     <View style={{ gap: 14 }}>
-      <ShelfHeader title={title} />
+      <ShelfHeader title={title} onMore={onMore} />
       {children}
     </View>
   );
@@ -119,16 +119,17 @@ function useYourSoundSection(wanted: boolean): Section[] {
   const detail = usePlaylist(id ?? '').data;
   if (!wanted || !id || !detail || detail.tracks.length === 0) return [];
   const { playlist, tracks } = detail;
+  const open = () => router.push({ pathname: '/playlist/[id]', params: { id } });
   return [
     {
       key: 'your-sound',
       node: (
-        <Titled title="Made for you">
+        <Titled title="Made for you" onMore={open}>
           <PickCard
             title={playlist.name}
             caption={`${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'} · new ones as you listen`}
             art={<PlaylistCover playlist={playlist} size={ART} />}
-            onPress={() => router.push({ pathname: '/playlist/[id]', params: { id } })}
+            onPress={open}
             songs={tracks}
             play={(index) => playQueue(tracks, index, { source: { type: 'playlist', id, name: playlist.name } })}
           />
@@ -155,14 +156,15 @@ function useMixSections(round: number): Section[] {
     const mix = mixes[i]?.data;
     if (!mix || mix.tracks.length < SMALLEST_MIX) return [];
     const tracks = [mix.reference, ...mix.tracks];
+    const open = () => router.push({ pathname: '/mix/[id]', params: { id: track.id } });
     const node = (
-      <Titled title={liked ? 'Because you liked' : 'Because you played'}>
+      <Titled title={liked ? 'Because you liked' : 'Because you played'} onMore={open}>
         <PickCard
           title={track.title}
           // Said as it is: a mix is songs of the same genre.
           caption={[`${tracks.length} songs`, track.genre].filter(Boolean).join(' · ')}
           art={<Artwork id={track.id} logoUrl={track.artworkUrl} size={ART} />}
-          onPress={() => router.push({ pathname: '/mix/[id]', params: { id: track.id } })}
+          onPress={open}
           songs={tracks}
           // The first song is the one the card names: the list shows what the mix adds to it.
           from={1}
