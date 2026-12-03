@@ -1,10 +1,10 @@
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import * as Linking from 'expo-linking';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CircleCheck, Download, Heart, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
+import { CircleCheck, Disc3, Download, Heart, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
 import { addToQueue } from '@/audio/music/musicEngine';
 import { queuedAhead } from '@/audio/music/queue';
 import { startMix } from '@/audio/music/startMix';
@@ -76,7 +76,7 @@ function ActionRow({
 
 /**
  * The "more" menu for one song, as a sheet that slides up from the bottom: add to the queue, favourite, download,
- * share, go to the artist and start a mix from it. `track` is the song to show it for, or `null` for closed.
+ * share, go to the album or the artist, and start a mix from it. `track` is the song to show it for, or `null` for closed.
  */
 function TrackActionSheet({
   track,
@@ -94,6 +94,7 @@ function TrackActionSheet({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pathname = usePathname();
   const [closing, setClosing] = useState(false);
   const [mixBusy, setMixBusy] = useState(false);
   const id = track?.id ?? '';
@@ -172,6 +173,17 @@ function TrackActionSheet({
   const onArtist = () => {
     haptics.select();
     dismiss(() => openArtists(track));
+  };
+
+  const releaseId = track.releaseId;
+  const onThatAlbum = !!releaseId && pathname === `/album/${releaseId}`;
+  const onAlbum = () => {
+    haptics.select();
+    dismiss(() => {
+      // The full player gets out of the way; the page may be right behind it already.
+      options?.onNavigate?.();
+      if (releaseId && !onThatAlbum) router.push({ pathname: '/album/[id]', params: { id: releaseId } });
+    });
   };
 
   const onMix = async () => {
@@ -281,6 +293,10 @@ function TrackActionSheet({
                 detail={excluded ? "It isn't shaping your recommendations now" : "Don't let this song shape your recommendations or Your sound"}
                 onPress={onTaste}
               />
+            ) : null}
+            {/* Not offered on the album's own page, unless this menu is the player's, in front of it */}
+            {releaseId && (!onThatAlbum || options?.onNavigate) ? (
+              <ActionRow icon={<Disc3 size={22} color={iconColor} />} label="Go to album" detail={track.albumTitle ?? undefined} onPress={onAlbum} />
             ) : null}
             {artistsOf(track).some((a) => a.id) ? (
               <ActionRow icon={<UserRound size={22} color={iconColor} />} label={artistsOf(track).length > 1 ? 'Go to artists' : 'Go to artist'} detail={artistLine(track)} onPress={onArtist} />
