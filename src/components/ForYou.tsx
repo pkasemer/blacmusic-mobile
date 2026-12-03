@@ -152,7 +152,7 @@ function useArtistSections(newReleases: Album[], round: number): Section[] {
   if (artists.length === 0) return [];
   const names = new Map(artists.map((a) => [a.id, a.name]));
   const latest = latestReleases(releases, new Set(newReleases.map((a) => a.id))).map((a) => ({ ...a, artistName: a.artistName || (names.get(a.artistId) ?? '') }));
-  const sections: Section[] = [{ key: 'your-artists', node: <ArtistShelf title="Your artists" artists={artists} /> }];
+  const sections: Section[] = [{ key: 'your-artists', node: <ArtistShelf title="On your rotation" artists={artists} /> }];
   if (latest.length > 0) sections.push({ key: 'latest-from-yours', node: <AlbumShelf title="Latest from your artists" albums={latest} /> });
   return sections;
 }
