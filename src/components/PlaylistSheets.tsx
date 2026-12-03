@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { Check, Globe, Lock, Plus } from 'lucide-react-native';
 import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';

@@ -26,6 +26,7 @@ import { useTasteStore } from '@/store/tasteStore';
 import { useSaveProgress } from '@/audio/music/useSaveProgress';
 import { useRemoveGone } from '@/offline/removeGone';
 import { useArtistWatch } from '@/studio/useArtistWatch';
+import { AndroidDialogs } from '@/components/AndroidDialogs';
 import { MusicFullPlayer } from '@/components/MusicFullPlayer';
 import { USES_BACKEND } from '@/api/blac';
 import { REQUIRE_EMAIL_CODE } from '@/api/blac/config';
@@ -45,6 +46,7 @@ import { statusBarOptions } from '@/theme/statusBar';
 import { useMusicStore } from '@/store/musicStore';
 import { useTheme } from '@/theme';
 import { applyScheme } from '@/theme/scheme';
+import { backButtonOptions } from '@/theme/backButton';
 import { fontSources, HEADER_TITLE_STYLE } from '@/theme/fonts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -131,6 +133,8 @@ function AppShell() {
         screenOptions={{
           headerShown: false,
           headerTitleStyle: HEADER_TITLE_STYLE,
+          headerTitleAlign: 'center',
+          ...backButtonOptions,
           contentStyle: { backgroundColor: inApp ? colors.bg : 'transparent' },
           // White over the black first screens, the full player (dark in both themes) and the dark theme.
           ...statusBarOptions(!inApp || playerOpen || isDark),
@@ -168,6 +172,7 @@ function AppShell() {
       </ThemeProvider>
       <MusicFullPlayer />
       <Toast />
+      <AndroidDialogs />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </>
   );

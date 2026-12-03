@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { haptics } from '@/utils/haptics';

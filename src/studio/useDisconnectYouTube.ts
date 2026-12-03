@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { youtubeApi } from '@/api/blac/youtube';
 import { youtubeErrorText, youtubeKeys } from '@/api/blac/youtubeQueries';
 import { queryClient } from '@/api/queryClient';

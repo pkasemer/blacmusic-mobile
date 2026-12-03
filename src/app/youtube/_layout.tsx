@@ -2,6 +2,7 @@ import { Pressable } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useTheme } from '@/theme';
+import { backButtonOptions } from '@/theme/backButton';
 import { HEADER_TITLE_STYLE } from '@/theme/fonts';
 import { withStudioGuard } from '@/components/SuspendedStudio';
 
@@ -17,6 +18,8 @@ function YouTubeLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerTitleStyle: HEADER_TITLE_STYLE,
+        headerTitleAlign: 'center',
+        ...backButtonOptions,
         contentStyle: { backgroundColor: colors.bg },
         headerRight: () => (
           <Pressable onPress={() => router.dismissAll()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">

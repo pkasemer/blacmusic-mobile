@@ -1,4 +1,5 @@
-import { ActivityIndicator, Alert } from 'react-native';
+import { ActivityIndicator } from 'react-native';
+import { Alert } from '@/utils/alert';
 import * as Linking from 'expo-linking';
 import { ArrowDownCircle, CheckCircle2, Download, Share2 } from 'lucide-react-native';
 import type { Track } from '@/domain/types';

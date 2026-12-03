@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, TextInput, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { ApiError, authApi, USES_BACKEND } from '@/api/blac';
 import { onboardingApi } from '@/api/blac/onboarding';
 import { signOut } from '@/auth/session';

@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { useTheme } from '@/theme';
+import { backButtonOptions } from '@/theme/backButton';
 import { HEADER_TITLE_STYLE } from '@/theme/fonts';
 
 /** Pages that open on top of a tab's own screen. They live inside the tab, so the tab bar and mini player stay. */
@@ -42,6 +43,9 @@ export default function TabStackLayout({ segment }: { segment?: string }) {
         // Just the back arrow, with no "Back" or previous-screen text next to it.
         headerBackButtonDisplayMode: 'minimal',
         headerTitleStyle: HEADER_TITLE_STYLE,
+        // Centred on Android too, as on iPhone.
+        headerTitleAlign: 'center',
+        ...backButtonOptions,
         contentStyle: { backgroundColor: colors.bg },
         // The native header draws with the system's light colours unless told otherwise.
         headerUserInterfaceStyle: isDark ? 'dark' : 'light',

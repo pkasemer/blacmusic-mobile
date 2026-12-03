@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowDownToLine, Bell, FileText, HardDrive, History, Info, Mail, Mic, Moon, MoonStar, ShieldCheck, SlidersHorizontal, Smartphone, Sun, Timer, Volume2, VolumeX, Waves, type LucideIcon, Image as ImageIcon, Music, Upload } from 'lucide-react-native';

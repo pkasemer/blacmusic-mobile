@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ComponentType, type ReactNode } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActionSheetIOS, Platform, Pressable, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
+import { showDialog } from '@/utils/alert';
 import { ChevronRight, type LucideProps } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
@@ -187,7 +188,9 @@ export function SettingsSwitchRow({
             haptics.select();
             onChange(next);
           }}
-          trackColor={{ false: undefined, true: colors.accent }}
+          trackColor={{ false: Platform.OS === 'ios' ? undefined : colors.borderStrong, true: colors.accent }}
+          // A white knob, as on iPhone, in place of Android's tinted one.
+          thumbColor={Platform.OS === 'ios' ? undefined : '#FFFFFF'}
           accessibilityLabel={title}
         />
       }
@@ -232,8 +235,13 @@ export function chooseOne<T extends string | number>({
     );
     return;
   }
-  Alert.alert(title, message, [
-    ...options.map((o) => ({ text: labelOf(o), style: o.destructive ? ('destructive' as const) : ('default' as const), onPress: () => onSelect(o.value) })),
-    { text: 'Cancel', style: 'cancel' as const },
-  ]);
+  showDialog({
+    kind: 'menu',
+    title,
+    message,
+    buttons: [
+      ...options.map((o) => ({ text: labelOf(o), style: o.destructive ? ('destructive' as const) : ('default' as const), onPress: () => onSelect(o.value) })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ],
+  });
 }

@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { createAudioPlaylist, type AudioPlaylist, type AudioSource as ExpoAudioSource } from 'expo-audio';
 import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';

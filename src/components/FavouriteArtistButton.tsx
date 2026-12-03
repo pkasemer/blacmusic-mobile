@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { Star } from 'lucide-react-native';
 import type { Artist } from '@/domain/types';
 import { setFavouriteArtist, useFavouriteArtistIds, MAX_FAVOURITE_ARTISTS } from '@/onboarding/favouriteArtists';

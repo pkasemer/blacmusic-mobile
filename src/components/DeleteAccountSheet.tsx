@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { ApiError, authApi } from '@/api/blac';
 import { useAuthStore } from '@/store/authStore';
 import { radius, useTheme } from '@/theme';

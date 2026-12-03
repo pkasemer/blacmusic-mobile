@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Alert, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, TextInput, View, type TextInputProps } from 'react-native';
+import { Alert } from '@/utils/alert';
 import { Globe, ImagePlus, Lock, Pencil } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { File } from 'expo-file-system';
