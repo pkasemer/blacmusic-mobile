@@ -20,18 +20,17 @@ export interface ShelfMore {
   ref?: string;
 }
 
-/** A section's title with "More" on the right, which opens the whole list: a list page (`more`), or wherever `onMore` goes. */
-export function ShelfHeader({ title, more, onMore }: { title: string; more?: ShelfMore; onMore?: () => void }) {
+/** A section's title with "More" on the right, which opens the whole list. */
+function ShelfHeader({ title, more }: { title: string; more?: ShelfMore }) {
   const router = useRouter();
-  const open = more ? () => router.push({ pathname: '/more/[list]', params: { list: more.list, title, ...(more.ref ? { ref: more.ref } : null) } }) : onMore;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20 }}>
       <Text variant="title" accessibilityRole="header" style={{ flexShrink: 1, fontSize: 25, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5 }}>
         {title}
       </Text>
-      {open ? (
+      {more ? (
         <Pressable
-          onPress={open}
+          onPress={() => router.push({ pathname: '/more/[list]', params: { list: more.list, title, ...(more.ref ? { ref: more.ref } : null) } })}
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={`More ${title}`}

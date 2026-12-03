@@ -2,7 +2,7 @@ import { Fragment, useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Heart, History, ListMusic } from 'lucide-react-native';
+import { Heart, History, ListMusic, Sparkles } from 'lucide-react-native';
 import { artistLine, releaseLine } from '@/domain/artists';
 import { playQueue } from '@/audio/music/musicEngine';
 import { useAlbums, useFeaturedArtists, useFollowedReleases, useMyPlaylists, usePlayables, usePlaylistGroups, usePlaylists, usePodcasts } from '@/api/blac/queries';
@@ -138,8 +138,8 @@ export default function HomeScreen() {
     return undefined;
   }, [playerLoaded, resumeTrack, resumePosition, resumeDuration, recentTracks, starter, yourSoundId, newReleases.data, router]);
 
-  // Quick-access tiles: likes, recently played and your playlists (all three open in the Library), then your first
-  // few playlists and what you played last. A newcomer with none of that gets the featured playlists and albums too, so the top of Home is full.
+  // Quick-access tiles: "Made for you", likes, recently played and your playlists (those three open in the Library), then
+  // your newest playlist and what you played last. A newcomer with none of that gets the featured playlists and albums too, so the top of Home is full.
   const tiles = useMemo<HomeTile[]>(() => {
     const libraryTile = (section: LibrarySection, title: string, icon: React.ReactNode): HomeTile => ({
       key: section,
@@ -155,8 +155,24 @@ export default function HomeScreen() {
       libraryTile('recent', 'Recently played', <History size={22} color={colors.onPrimary} strokeWidth={2.4} />),
       libraryTile('playlists', 'Your playlists', <ListMusic size={22} color={colors.onPrimary} strokeWidth={2.4} />),
     ];
-    // "Your sound" has a card of its own further down (or is the big one), so it takes no tile.
-    for (const p of yourPlaylists.filter((x) => x.id !== yourSoundId).slice(0, 2)) {
+    // "Your sound", unless the big card above is already it. It takes the place of a second playlist.
+    const madeForYou = !!yourSoundId && featured?.label !== 'Made for you';
+    if (madeForYou) {
+      const sound = yourPlaylists.find((p) => p.id === yourSoundId);
+      list.unshift({
+        key: 'made-for-you',
+        title: 'Made for you',
+        art: sound ? (
+          <PlaylistCover playlist={sound} size={TILE_SIZE} />
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
+            <Sparkles size={22} color={colors.onPrimary} />
+          </View>
+        ),
+        onPress: () => router.push({ pathname: '/playlist/[id]', params: { id: yourSoundId } }),
+      });
+    }
+    for (const p of yourPlaylists.filter((x) => x.id !== yourSoundId).slice(0, madeForYou ? 1 : 2)) {
       list.push({
         key: `pl-${p.id}`,
         title: p.name,
@@ -192,7 +208,7 @@ export default function HomeScreen() {
       });
     }
     return list;
-  }, [colors.primary, colors.onPrimary, router, yourPlaylists, yourSoundId, recentTracks, recommendedPlaylists, albums.data]);
+  }, [colors.primary, colors.onPrimary, router, yourPlaylists, yourSoundId, featured?.label, recentTracks, recommendedPlaylists, albums.data]);
 
   // Editorial groups, without the playlists the user made themselves (those are under "Your playlists").
   const groupShelves = useMemo(() => {
@@ -235,7 +251,7 @@ export default function HomeScreen() {
   }
   if (podcasts.data?.length) shared.push({ key: 'podcasts', node: <PodcastShelf podcasts={podcasts.data} more={{ list: 'podcasts' }} /> });
   // Likes, recently played and your playlists are in the Library.
-  const own = useForYou({ newReleases: newReleases.data ?? [], withYourSound: featured?.label !== 'Made for you', round });
+  const own = useForYou({ newReleases: newReleases.data ?? [], round });
   const sections = scatter(own, shared, seed);
 
   // With no connection, Home is what is on the phone.

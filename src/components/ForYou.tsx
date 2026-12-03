@@ -1,6 +1,5 @@
 /**
- * The personal sections of Home: "Your sound", mixes started from songs the listener lately enjoyed, and the artists
- * they return to. Each stays away until there is enough to show. Home places them among its other sections, so only
+ * The personal sections of Home: mixes started from songs the listener lately enjoyed, and the artists they return to. Each stays away until there is enough to show. Home places them among its other sections, so only
  * those with something in them are handed over.
  */
 import { useMemo, useState, type ReactNode } from 'react';
@@ -9,7 +8,7 @@ import { useRouter } from 'expo-router';
 import { useQueries } from '@tanstack/react-query';
 import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';
-import { musicKeys, usePlayables, usePlaylist } from '@/api/blac/queries';
+import { musicKeys, usePlayables } from '@/api/blac/queries';
 import { fetchMix, mixKey } from '@/audio/music/mixData';
 import { playQueue } from '@/audio/music/musicEngine';
 import { latestReleases, mixSeeds, seedTracks, SMALLEST_MIX, yourArtists } from '@/domain/forYou';
@@ -18,12 +17,10 @@ import { useAuthStore } from '@/store/authStore';
 import { useFavouritesStore } from '@/store/favouritesStore';
 import { useListeningStore } from '@/store/listeningStore';
 import { useTasteStore } from '@/store/tasteStore';
-import { useYourSoundStore } from '@/store/yourSoundStore';
 import { radius, useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
-import { AlbumShelf, ArtistShelf, ShelfHeader } from './MusicShelf';
+import { AlbumShelf, ArtistShelf } from './MusicShelf';
 import { PlayButton } from './PlayButton';
-import { PlaylistCover } from './PlaylistCover';
 import { Text } from './Text';
 import { useTrackMenu } from './TrackActionSheet';
 import { CARD_ROW, TrackRow } from './TrackRow';
@@ -55,8 +52,6 @@ function useExcluded() {
 interface CardProps {
   title: string;
   caption: string;
-  /** A cover beside the heading. A card without one has its section's title there instead, with "More". */
-  art?: ReactNode;
   /** The heading opens the page of what the card holds. */
   onPress: () => void;
   /** Everything the card plays; the first few are listed. */
@@ -66,10 +61,10 @@ interface CardProps {
 }
 
 /**
- * A card: what it is and a button that plays it, then its first songs, each of which plays from there. The heading and
+ * A card: its title with "More" and a button that plays it, then its first songs, each of which plays from there. The heading and
  * the rows share one grid: covers on the left edge, names in one column, buttons in one at the end.
  */
-function PickCard({ title, caption, art, onPress, songs, play }: CardProps) {
+function PickCard({ title, caption, onPress, songs, play }: CardProps) {
   const { colors } = useTheme();
   const menu = useTrackMenu();
   const listed = songs.slice(0, SONGS_LISTED);
@@ -85,22 +80,19 @@ function PickCard({ title, caption, art, onPress, songs, play }: CardProps) {
         accessibilityLabel={`Open ${title}`}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: CARD_ROW.gap, padding: CARD_ROW.pad, opacity: pressed ? 0.7 : 1 })}
       >
-        {art}
         <View style={{ flex: 1, gap: 1 }}>
-          <Text variant="headline" numberOfLines={art ? 1 : 3} style={art ? { fontSize: 17, lineHeight: 22, fontWeight: '700' } : { fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.3 }}>
+          <Text variant="headline" numberOfLines={3} style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.3 }}>
             {title}
           </Text>
           <Text variant="caption" color="textSecondary" numberOfLines={1}>
             {caption}
           </Text>
         </View>
-        {art ? null : (
-          <Pressable onPress={open} hitSlop={10} accessibilityRole="button" accessibilityLabel={`More ${title}`}>
-            <Text variant="bodyStrong" color="accent">
-              More
-            </Text>
-          </Pressable>
-        )}
+        <Pressable onPress={open} hitSlop={10} accessibilityRole="button" accessibilityLabel={`More ${title}`}>
+          <Text variant="bodyStrong" color="accent">
+            More
+          </Text>
+        </Pressable>
         <PlayButton phase="paused" size={CARD_ROW.end} onPress={() => play(0)} />
       </Pressable>
       <View style={{ height: StyleSheet.hairlineWidth, marginHorizontal: CARD_ROW.pad, marginBottom: 4, backgroundColor: colors.borderStrong }} />
@@ -110,43 +102,6 @@ function PickCard({ title, caption, art, onPress, songs, play }: CardProps) {
       {menu.sheet}
     </View>
   );
-}
-
-/** A section title, with "More" opening the card's own page, and the card below. */
-function Titled({ title, onMore, children }: { title: string; onMore: () => void; children: ReactNode }) {
-  return (
-    <View style={{ gap: 14 }}>
-      <ShelfHeader title={title} onMore={onMore} />
-      {children}
-    </View>
-  );
-}
-
-/** "Your sound", the playlist made for this listener, which is topped up with new songs about once a day. */
-function useYourSoundSection(wanted: boolean): Section[] {
-  const router = useRouter();
-  const id = useYourSoundStore((s) => s.playlistId);
-  const detail = usePlaylist(id ?? '').data;
-  if (!wanted || !id || !detail || detail.tracks.length === 0) return [];
-  const { playlist, tracks } = detail;
-  const open = () => router.push({ pathname: '/playlist/[id]', params: { id } });
-  return [
-    {
-      key: 'your-sound',
-      node: (
-        <Titled title="Made for you" onMore={open}>
-          <PickCard
-            title={playlist.name}
-            caption={`${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'} · new ones as you listen`}
-            art={<PlaylistCover playlist={playlist} size={CARD_ROW.art} />}
-            onPress={open}
-            songs={tracks}
-            play={(index) => playQueue(tracks, index, { source: { type: 'playlist', id, name: playlist.name } })}
-          />
-        </Titled>
-      ),
-    },
-  ];
 }
 
 /** Mixes, each from one song. A mix is the same one its page shows, and is kept for the day. */
@@ -203,9 +158,8 @@ function useArtistSections(newReleases: Album[], round: number): Section[] {
 }
 
 /** The personal sections that have something to show. */
-export function useForYou({ newReleases, withYourSound, round }: { newReleases: Album[]; withYourSound: boolean; round: number }): Section[] {
-  const yourSound = useYourSoundSection(withYourSound);
+export function useForYou({ newReleases, round }: { newReleases: Album[]; round: number }): Section[] {
   const mixes = useMixSections(round);
   const artists = useArtistSections(newReleases, round);
-  return [...yourSound, ...mixes, ...artists];
+  return [...mixes, ...artists];
 }
