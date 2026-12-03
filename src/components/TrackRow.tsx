@@ -21,6 +21,12 @@ const GAP = 14;
 const ART = 52;
 const NUMBER = 28;
 
+/**
+ * The measures of a card that lists songs: one cover size, one gap and one column for the button at the end, so the
+ * card's heading and its rows line up.
+ */
+export const CARD_ROW = { pad: 12, art: 44, gap: 12, end: 36 } as const;
+
 interface Props {
   item: Playable;
   onPress: () => void;
@@ -39,8 +45,8 @@ interface Props {
   detailTone?: 'normal' | 'danger';
   /** A thin line under the row, starting at the text. Turn it off for the last row of a list. Default on. */
   separator?: boolean;
-  /** For a row inside a card: the space at its sides, and a press that shows on the card's own fill. */
-  inset?: number;
+  /** A closer-set row for inside a card, on the card's measures (`CARD_ROW`). */
+  inCard?: boolean;
 }
 
 /**
@@ -48,14 +54,17 @@ interface Props {
  * and on the right the length (numbered lists), a play button and a three-dots button when asked for. The song that
  * is playing is picked out in purple, with moving bars over its cover. A hairline separates rows.
  */
-function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, detail, detailTone = 'normal', separator = true, inset }: Props) {
+function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, detail, detailTone = 'normal', separator = true, inCard }: Props) {
   const { colors } = useTheme();
   // Re-render only when this row's own "is it the current item / is it playing" answer changes.
   const isCurrent = useMusicStore((s) => s.active && s.queue[s.index]?.id === item.id);
   const isPlaying = useMusicStore((s) => s.active && s.playing && s.queue[s.index]?.id === item.id);
   const download = useDownload(item.id);
 
-  const lead = index !== undefined ? NUMBER : compact ? 0 : ART;
+  const art = inCard ? CARD_ROW.art : ART;
+  const pad = inCard ? CARD_ROW.pad : PAD;
+  const gap = inCard ? CARD_ROW.gap : GAP;
+  const lead = index !== undefined ? NUMBER : compact ? 0 : art;
   const explicit = item.kind === 'track' && item.explicit;
 
   return (
@@ -66,11 +75,12 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: GAP,
-        minHeight: 68,
-        paddingVertical: 8,
-        paddingHorizontal: inset ?? PAD,
-        backgroundColor: pressed ? (inset === undefined ? colors.surfaceAlt : colors.border) : 'transparent',
+        gap,
+        minHeight: inCard ? 54 : 68,
+        paddingVertical: inCard ? 5 : 8,
+        paddingHorizontal: pad,
+        // Inside a card the row's press has to show on the card's own fill.
+        backgroundColor: pressed ? (inCard ? colors.border : colors.surfaceAlt) : 'transparent',
       })}
     >
       {/* Left: a number, or the cover with moving bars on it while it plays */}
@@ -85,8 +95,8 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
           )}
         </View>
       ) : compact ? null : (
-        <View style={{ width: ART, height: ART }}>
-          <Artwork id={item.id} logoUrl={item.artworkUrl} size={ART} />
+        <View style={{ width: art, height: art }}>
+          <Artwork id={item.id} logoUrl={item.artworkUrl} size={art} />
           {isPlaying ? (
             <View
               style={{
@@ -108,8 +118,8 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
       )}
 
       {/* Middle: title, then explicit tag, download state and the artist */}
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text variant="headline" numberOfLines={1} color={isCurrent ? 'accent' : 'text'}>
+      <View style={{ flex: 1, gap: inCard ? 1 : 3 }}>
+        <Text variant="headline" numberOfLines={1} color={isCurrent ? 'accent' : 'text'} style={inCard ? { fontSize: 15, lineHeight: 20 } : undefined}>
           {item.title}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -167,7 +177,10 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={`More options for ${item.title}`}
-          style={({ pressed }) => ({ padding: 4, marginRight: -4, opacity: pressed ? 0.5 : 1 })}
+          style={({ pressed }) => ({
+            ...(inCard ? { width: CARD_ROW.end, alignItems: 'center' as const } : { padding: 4, marginRight: -4 }),
+            opacity: pressed ? 0.5 : 1,
+          })}
         >
           <Ellipsis size={20} color={colors.textSecondary} />
         </Pressable>
@@ -179,8 +192,8 @@ function TrackRowBase({ item, onPress, compact, index, onPlay, onMore, tag, deta
           pointerEvents="none"
           style={{
             position: 'absolute',
-            left: (inset ?? PAD) + (lead > 0 ? lead + GAP : 0),
-            right: inset ?? PAD,
+            left: pad + (lead > 0 ? lead + gap : 0),
+            right: pad,
             bottom: 0,
             height: StyleSheet.hairlineWidth,
             backgroundColor: colors.borderStrong,

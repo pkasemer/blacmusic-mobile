@@ -4,7 +4,7 @@
  * those with something in them are handed over.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueries } from '@tanstack/react-query';
 import { blacApi } from '@/api/blac';
@@ -26,11 +26,9 @@ import { PlayButton } from './PlayButton';
 import { PlaylistCover } from './PlaylistCover';
 import { Text } from './Text';
 import { useTrackMenu } from './TrackActionSheet';
-import { TrackRow } from './TrackRow';
+import { CARD_ROW, TrackRow } from './TrackRow';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
-const ART = 88;
-const SIDE = 12;
 const SONGS_LISTED = 4;
 const ARTISTS_SHOWN = 6;
 
@@ -67,13 +65,16 @@ interface CardProps {
   play: (index: number) => void;
 }
 
-/** A card: a cover, what it is and a button that plays it, then its first songs, each of which plays from there. */
+/**
+ * A card: a cover, what it is and a button that plays it, then its first songs, each of which plays from there. The
+ * heading and the rows share one grid: covers on the left edge, names in one column, buttons in one at the end.
+ */
 function PickCard({ title, caption, art, onPress, songs, from = 0, play }: CardProps) {
   const { colors } = useTheme();
   const menu = useTrackMenu();
   const listed = songs.slice(from, from + SONGS_LISTED);
   return (
-    <View style={{ marginHorizontal: 20, paddingBottom: 4, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
+    <View style={{ marginHorizontal: 20, paddingBottom: 4, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
       <Pressable
         onPress={() => {
           haptics.select();
@@ -81,21 +82,22 @@ function PickCard({ title, caption, art, onPress, songs, from = 0, play }: CardP
         }}
         accessibilityRole="button"
         accessibilityLabel={`Open ${title}`}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: SIDE, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: CARD_ROW.gap, padding: CARD_ROW.pad, opacity: pressed ? 0.7 : 1 })}
       >
         {art}
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text variant="headline" numberOfLines={2} style={{ fontSize: 18, lineHeight: 23, fontWeight: '700' }}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text variant="headline" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}>
             {title}
           </Text>
           <Text variant="caption" color="textSecondary" numberOfLines={1}>
             {caption}
           </Text>
         </View>
-        <PlayButton phase="paused" size={44} onPress={() => play(0)} />
+        <PlayButton phase="paused" size={CARD_ROW.end} onPress={() => play(0)} />
       </Pressable>
+      <View style={{ height: StyleSheet.hairlineWidth, marginHorizontal: CARD_ROW.pad, marginBottom: 4, backgroundColor: colors.borderStrong }} />
       {listed.map((song, i) => (
-        <TrackRow key={song.id} item={song} inset={SIDE} onPress={() => play(from + i)} onMore={() => menu.open(song)} separator={i < listed.length - 1} />
+        <TrackRow key={song.id} item={song} inCard onPress={() => play(from + i)} onMore={() => menu.open(song)} separator={false} />
       ))}
       {menu.sheet}
     </View>
@@ -128,7 +130,7 @@ function useYourSoundSection(wanted: boolean): Section[] {
           <PickCard
             title={playlist.name}
             caption={`${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'} · new ones as you listen`}
-            art={<PlaylistCover playlist={playlist} size={ART} />}
+            art={<PlaylistCover playlist={playlist} size={CARD_ROW.art} />}
             onPress={open}
             songs={tracks}
             play={(index) => playQueue(tracks, index, { source: { type: 'playlist', id, name: playlist.name } })}
@@ -163,7 +165,7 @@ function useMixSections(round: number): Section[] {
           title={track.title}
           // Said as it is: a mix is songs of the same genre.
           caption={[`${tracks.length} songs`, track.genre].filter(Boolean).join(' · ')}
-          art={<Artwork id={track.id} logoUrl={track.artworkUrl} size={ART} />}
+          art={<Artwork id={track.id} logoUrl={track.artworkUrl} size={CARD_ROW.art} />}
           onPress={open}
           songs={tracks}
           // The first song is the one the card names: the list shows what the mix adds to it.
