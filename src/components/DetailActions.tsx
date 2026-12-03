@@ -8,6 +8,7 @@ import { useMusicStore } from '@/store/musicStore';
 import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { BottomSheet } from './BottomSheet';
+import { MenuGroup, MenuRow } from './Menu';
 import { Text } from './Text';
 
 /** The look of every button here except Play: just a thin border, with the theme's text colour inside. */
@@ -52,40 +53,34 @@ export function ActionButton({
   hint?: string;
   active?: boolean;
 }) {
-  const { colors } = useTheme();
   const button = useSecondaryButton();
   const dismiss = useContext(InSheet);
+  if (dismiss) {
+    return (
+      <MenuRow icon={icon} label={label} hint={hint ?? label} selected={active} onPress={() => dismiss(() => setTimeout(onPress, AFTER_SHEET_MS))} />
+    );
+  }
   return (
     <Pressable
-      onPress={dismiss ? () => dismiss(() => setTimeout(onPress, AFTER_SHEET_MS)) : onPress}
+      onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={hint ?? label}
       accessibilityState={{ selected: !!active }}
-      style={({ pressed }) =>
-        dismiss
-          ? { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, paddingHorizontal: 20, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }
-          : {
-              ...SHAPE,
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              paddingHorizontal: 6,
-              borderWidth: 1,
-              borderColor: active ? button.accent : button.border,
-              opacity: pressed ? 0.7 : 1,
-            }
-      }
+      style={({ pressed }) => ({
+        ...SHAPE,
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        paddingHorizontal: 6,
+        borderWidth: 1,
+        borderColor: active ? button.accent : button.border,
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
-      <View style={{ width: dismiss ? 26 : undefined, height: 22, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
-      <Text
-        variant={dismiss ? 'body' : 'bodyStrong'}
-        numberOfLines={1}
-        adjustsFontSizeToFit={!dismiss}
-        minimumFontScale={0.8}
-        style={{ flexShrink: 1, color: button.ink, ...(dismiss ? { fontSize: 16 } : null) }}
-      >
+      <View style={{ height: 22, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      <Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, color: button.ink }}>
         {label}
       </Text>
     </Pressable>
@@ -202,13 +197,14 @@ export function DetailActions({
         {(dismiss) => (
           <View style={{ flexShrink: 1 }}>
             {'name' in source ? (
-              <Text variant="headline" numberOfLines={1} accessibilityRole="header" style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+              <Text variant="headline" numberOfLines={1} accessibilityRole="header" style={{ paddingHorizontal: 20, paddingBottom: 14, fontSize: 17, fontWeight: '700' }}>
                 {source.name}
               </Text>
             ) : null}
-            <View style={{ height: 1, backgroundColor: colors.border, marginBottom: 6 }} />
             <ScrollView style={{ flexShrink: 1 }} bounces={false}>
-              <InSheet.Provider value={dismiss}>{more}</InSheet.Provider>
+              <MenuGroup>
+                <InSheet.Provider value={dismiss}>{more}</InSheet.Provider>
+              </MenuGroup>
             </ScrollView>
           </View>
         )}

@@ -1,9 +1,7 @@
-import { useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { useState, type ReactElement } from 'react';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { usePathname, useRouter } from 'expo-router';
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleCheck, Disc3, Download, Heart, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
 import { addToQueue } from '@/audio/music/musicEngine';
 import { queuedAhead } from '@/audio/music/queue';
@@ -14,7 +12,7 @@ import { useDownload } from '@/store/downloadStore';
 import { recordLike } from '@/stats/signals';
 import { useFavouritesStore, useIsFavourite } from '@/store/favouritesStore';
 import { useMusicStore } from '@/store/musicStore';
-import { radius, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { artistLine, artistsOf } from '@/domain/artists';
 import { setExcluded } from '@/taste/exclusions';
@@ -23,60 +21,17 @@ import { showToast } from '@/store/toastStore';
 import { USES_BACKEND } from '@/api/blac';
 import { shareLink } from '@/utils/share';
 import { Artwork } from './Artwork';
+import { BottomSheet } from './BottomSheet';
+import { MenuGroup, MenuRow, QuickAction } from './Menu';
 import { AddToPlaylistSheet } from './PlaylistSheets';
 import { SongArtists } from './SongArtists';
 import { SongArtistsSheet } from './SongArtistsSheet';
 import { Text } from './Text';
 
-const CLOSE_MS = 200;
-
-function ActionRow({
-  icon,
-  label,
-  detail,
-  onPress,
-  disabled,
-}: {
-  icon: ReactNode;
-  label: string;
-  detail?: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={detail ? `${label}. ${detail}` : label}
-      accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 16,
-        minHeight: 54,
-        paddingHorizontal: 20,
-        opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
-      })}
-    >
-      <View style={{ width: 26, alignItems: 'center' }}>{icon}</View>
-      <View style={{ flex: 1 }}>
-        <Text variant="body" style={{ fontSize: 16 }}>
-          {label}
-        </Text>
-        {detail ? (
-          <Text variant="caption" color="textSecondary">
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
 /**
- * The "more" menu for one song, as a sheet that slides up from the bottom: add to the queue, favourite, download,
- * share, go to the album or the artist, and start a mix from it. `track` is the song to show it for, or `null` for closed.
+ * The "more" menu for one song, as a sheet that slides up from the bottom. At the top, the song; then what is done most
+ * (like, add to a playlist, download, share) side by side; then rows in groups: playing, going somewhere, and the rest.
+ * `track` is the song to show it for, or `null` for closed.
  */
 function TrackActionSheet({
   track,
@@ -92,10 +47,8 @@ function TrackActionSheet({
   onArtists: (track: Track) => void;
 }) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const pathname = usePathname();
-  const [closing, setClosing] = useState(false);
   const [mixBusy, setMixBusy] = useState(false);
   const id = track?.id ?? '';
   const favourite = useIsFavourite(id);
@@ -104,21 +57,14 @@ function TrackActionSheet({
   const excluded = useIsExcluded(id);
   /** How many queued songs would play before this one. `null` when nothing is playing. */
   const queuedBefore = useMusicStore((s) => (s.active ? queuedAhead(s.queue, s.index, s.waiting).length : null));
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /** Slides the sheet away, then closes it and runs `after` (for things that open another screen or sheet). */
-  const dismiss = (after?: () => void) => {
-    setClosing(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      onClose();
-      setClosing(false);
-      after?.();
-    }, CLOSE_MS);
-  };
+  return (
+    <BottomSheet visible={track !== null} onClose={onClose}>
+      {(dismiss) => (track ? menu(track, dismiss) : null)}
+    </BottomSheet>
+  );
 
-  if (!track) return <Modal visible={false} transparent />;
-
+  function menu(track: Track, dismiss: (after?: () => void) => void) {
   const blocked = downloadBlockReason(track);
   const downloaded = download?.state === 'done';
   const downloading = download?.state === 'queued' || download?.state === 'downloading';
@@ -201,111 +147,102 @@ function TrackActionSheet({
   };
 
   const iconColor = colors.text;
+  const ICON = 20;
+  const artists = artistsOf(track);
+  const canGoToAlbum = !!releaseId && (!onThatAlbum || !!options?.onNavigate);
+  const canGoToArtist = artists.some((a) => a.id);
+  const offersTaste = !!options?.taste && USES_BACKEND;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={() => dismiss()} statusBarTranslucent>
-      {!closing ? (
-        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Animated.View
-            entering={FadeIn.duration(CLOSE_MS)}
-            exiting={FadeOut.duration(CLOSE_MS)}
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }}
-          >
-            <Pressable style={{ flex: 1 }} onPress={() => dismiss()} accessibilityLabel="Close menu" accessibilityRole="button" />
-          </Animated.View>
+    <View style={{ flexShrink: 1 }}>
+      {/* Which song this is for */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingBottom: 16 }}>
+        <Artwork id={track.id} logoUrl={track.artworkUrl} size={56} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="headline" numberOfLines={2} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}>
+            {track.title}
+          </Text>
+          <SongArtists item={track} />
+        </View>
+      </View>
 
-          <Animated.View
-            entering={SlideInDown.duration(260)}
-            exiting={SlideOutDown.duration(CLOSE_MS)}
-            style={{
-              backgroundColor: colors.surface,
-              borderTopLeftRadius: radius.xl,
-              borderTopRightRadius: radius.xl,
-              borderWidth: 1,
-              borderBottomWidth: 0,
-              borderColor: colors.border,
-              paddingTop: 10,
-              paddingBottom: insets.bottom + 12,
-            }}
-          >
-            <View style={{ alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: 14 }} />
+      <ScrollView style={{ flexShrink: 1 }} bounces={false} contentContainerStyle={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16 }}>
+          <QuickAction
+            icon={<Heart size={ICON} color={favourite ? colors.accent : iconColor} fill={favourite ? colors.accent : 'none'} />}
+            label={favourite ? 'Liked' : 'Like'}
+            hint={favourite ? 'Remove from likes' : 'Add to likes'}
+            active={favourite}
+            onPress={onFavourite}
+          />
+          <QuickAction icon={<ListPlus size={ICON} color={iconColor} />} label="Playlist" hint="Add to playlist" onPress={onAddToPlaylist} />
+          <QuickAction
+            icon={
+              downloading ? (
+                <ActivityIndicator size="small" color={colors.accent} />
+              ) : downloaded ? (
+                <CircleCheck size={ICON} color={colors.accent} />
+              ) : (
+                <Download size={ICON} color={iconColor} />
+              )
+            }
+            label={downloaded ? 'Saved' : downloading ? 'Saving' : 'Download'}
+            hint={downloaded ? 'Downloaded. Tap to remove' : downloading ? 'Downloading. Tap to stop' : (blocked ?? 'Download')}
+            active={downloaded}
+            disabled={!!blocked && !download}
+            onPress={onDownload}
+          />
+          <QuickAction icon={<Share2 size={ICON} color={iconColor} />} label="Share" hint="Share" onPress={onShare} />
+        </View>
+        {blocked && !download ? (
+          <Text variant="caption" color="textSecondary" style={{ paddingHorizontal: 20, textAlign: 'center' }}>
+            {blocked}
+          </Text>
+        ) : null}
 
-            {/* Which song this is for */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingBottom: 14 }}>
-              <Artwork id={track.id} logoUrl={track.artworkUrl} size={52} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="headline" numberOfLines={1}>
-                  {track.title}
-                </Text>
-                <SongArtists item={track} />
-              </View>
-            </View>
-            <View style={{ height: 1, backgroundColor: colors.border, marginBottom: 6 }} />
+        <MenuGroup>
+          <MenuRow
+            icon={<ListEnd size={ICON} color={iconColor} />}
+            label="Add to queue"
+            value={queuedBefore === null ? 'Plays now' : queuedBefore === 0 ? 'Next' : `After ${queuedBefore} queued`}
+            onPress={onQueue}
+          />
+          <MenuRow
+            icon={mixBusy ? <ActivityIndicator size="small" color={colors.accent} /> : <Radio size={ICON} color={iconColor} />}
+            label={mixBusy ? 'Making your mix…' : 'Start mix'}
+            value={mixBusy ? undefined : 'Songs like this'}
+            onPress={onMix}
+            disabled={mixBusy}
+          />
+        </MenuGroup>
 
-            <ActionRow
-              icon={<ListEnd size={22} color={iconColor} />}
-              label="Add to queue"
-              detail={
-                queuedBefore === null
-                  ? 'Starts playing now'
-                  : queuedBefore === 0
-                    ? 'Plays after this song'
-                    : `Plays after the ${queuedBefore === 1 ? 'song' : `${queuedBefore} songs`} you already queued`
-              }
-              onPress={onQueue}
-            />
-            <ActionRow
-              icon={mixBusy ? <ActivityIndicator size="small" color={colors.accent} /> : <Radio size={22} color={iconColor} />}
-              label={mixBusy ? 'Making your mix…' : 'Start mix'}
-              detail="Plays songs like this one"
-              onPress={onMix}
-              disabled={mixBusy}
-            />
-            <ActionRow
-              icon={<Heart size={22} color={favourite ? colors.accent : iconColor} fill={favourite ? colors.accent : 'none'} />}
-              label={favourite ? 'Remove from likes' : 'Add to likes'}
-              onPress={onFavourite}
-            />
-            <ActionRow icon={<ListPlus size={22} color={iconColor} />} label="Add to playlist" onPress={onAddToPlaylist} />
-            {options?.onRemove ? (
-              <ActionRow icon={<ListMinus size={22} color={colors.danger} />} label={options.removeLabel ?? 'Remove from this playlist'} onPress={onRemove} />
+        {canGoToAlbum || canGoToArtist ? (
+          <MenuGroup>
+            {canGoToAlbum ? <MenuRow icon={<Disc3 size={ICON} color={iconColor} />} label="Go to album" value={track.albumTitle ?? undefined} opens onPress={onAlbum} /> : null}
+            {canGoToArtist ? (
+              <MenuRow icon={<UserRound size={ICON} color={iconColor} />} label={artists.length > 1 ? 'Go to artists' : 'Go to artist'} value={artistLine(track)} opens onPress={onArtist} />
             ) : null}
-            <ActionRow
-              icon={
-                downloading ? (
-                  <ActivityIndicator size="small" color={colors.accent} />
-                ) : downloaded ? (
-                  <CircleCheck size={22} color={colors.accent} />
-                ) : (
-                  <Download size={22} color={iconColor} />
-                )
-              }
-              label={downloaded ? 'Downloaded' : downloading ? 'Downloading…' : 'Download'}
-              detail={downloaded || downloading ? 'Tap to remove' : (blocked ?? undefined)}
-              onPress={onDownload}
-              disabled={!!blocked && !download}
-            />
-            <ActionRow icon={<Share2 size={22} color={iconColor} />} label="Share" onPress={onShare} />
-            {options?.taste && USES_BACKEND ? (
-              <ActionRow
-                icon={<CircleSlash size={22} color={excluded ? colors.accent : iconColor} />}
-                label={excluded ? 'Include in my taste profile' : 'Exclude from my taste profile'}
-                detail={excluded ? "It isn't shaping your recommendations now" : "Don't let this song shape your recommendations or Your sound"}
+          </MenuGroup>
+        ) : null}
+
+        {offersTaste || options?.onRemove ? (
+          <MenuGroup>
+            {offersTaste ? (
+              <MenuRow
+                icon={<CircleSlash size={ICON} color={excluded ? colors.accent : iconColor} />}
+                label={excluded ? 'Include in taste profile' : 'Exclude from taste profile'}
+                hint={excluded ? "Include in my taste profile. It isn't shaping your recommendations now" : "Exclude from my taste profile, so it doesn't shape your recommendations"}
+                selected={excluded}
                 onPress={onTaste}
               />
             ) : null}
-            {/* Not offered on the album's own page, unless this menu is the player's, in front of it */}
-            {releaseId && (!onThatAlbum || options?.onNavigate) ? (
-              <ActionRow icon={<Disc3 size={22} color={iconColor} />} label="Go to album" detail={track.albumTitle ?? undefined} onPress={onAlbum} />
-            ) : null}
-            {artistsOf(track).some((a) => a.id) ? (
-              <ActionRow icon={<UserRound size={22} color={iconColor} />} label={artistsOf(track).length > 1 ? 'Go to artists' : 'Go to artist'} detail={artistLine(track)} onPress={onArtist} />
-            ) : null}
-          </Animated.View>
-        </View>
-      ) : null}
-    </Modal>
+            {options?.onRemove ? <MenuRow icon={<ListMinus size={ICON} color={colors.danger} />} label={options.removeLabel ?? 'Remove from this playlist'} danger onPress={onRemove} /> : null}
+          </MenuGroup>
+        ) : null}
+      </ScrollView>
+    </View>
   );
+  }
 }
 
 /** Extra things a screen can add to the menu for the song it opened. */

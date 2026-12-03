@@ -38,7 +38,7 @@ export function BottomSheet({
   if (!visible) return <Modal visible={false} transparent />;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={() => dismiss()} statusBarTranslucent>
+    <Modal visible transparent animationType="none" onRequestClose={() => dismiss()} statusBarTranslucent navigationBarTranslucent>
       {!closing ? (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Animated.View
