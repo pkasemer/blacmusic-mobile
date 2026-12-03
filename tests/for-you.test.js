@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const load = require('./load')();
 
-const { latestReleases, mixSeeds, seedTracks, yourArtists } = load('domain/forYou');
+const { latestReleases, mixSeeds, scatter, seedTracks, yourArtists } = load('domain/forYou');
 
 const taste = (more) => ({ completed: 0, skipped: 0, replays: 0, liked: false, at: 0, ...more });
 const none = () => false;
@@ -38,6 +38,23 @@ test('your artists are ranked by listening and following, once there are enough'
   // Too few, or nothing really listened to: no row.
   assert.deepStrictEqual(yourArtists(tastes, [], excluded), []);
   assert.deepStrictEqual(yourArtists({}, ['a', 'b', 'c', 'd'], none), []);
+});
+
+test('the personal sections are spread among the others, never side by side', () => {
+  const own = ['A', 'B', 'C'];
+  const others = ['1', '2', '3', '4', '5'];
+  const orders = new Set();
+  for (let seed = 0.01; seed < 1; seed += 0.037) {
+    const page = scatter(own, others, seed);
+    assert.deepStrictEqual(page.filter((x) => others.includes(x)), others);
+    assert.deepStrictEqual(page.filter((x) => own.includes(x)).sort(), own);
+    page.forEach((x, i) => assert.ok(!(own.includes(x) && own.includes(page[i + 1]))));
+    assert.deepStrictEqual(scatter(own, others, seed), page);
+    orders.add(page.join(''));
+  }
+  assert.ok(orders.size > 5);
+  // With nothing to part them, all are still shown.
+  assert.deepStrictEqual(scatter(own, [], 0.4).sort(), own);
 });
 
 test('the latest from each artist, newest first, without what is shown already', () => {

@@ -21,11 +21,11 @@ export interface ShelfMore {
 }
 
 /** A section's title with "More" on the right, which opens the whole list. */
-function ShelfHeader({ title, more }: { title: string; more?: ShelfMore }) {
+export function ShelfHeader({ title, more }: { title: string; more?: ShelfMore }) {
   const router = useRouter();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20 }}>
-      <Text variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>
+      <Text variant="title" accessibilityRole="header" style={{ flexShrink: 1, fontSize: 25, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5 }}>
         {title}
       </Text>
       {more ? (

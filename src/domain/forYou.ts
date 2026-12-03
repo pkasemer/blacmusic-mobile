@@ -75,6 +75,41 @@ export function yourArtists(
   return listened && ranked.length >= FEWEST_ARTISTS ? ranked : [];
 }
 
+/** A number from 0 to 1 that follows from `seed` and `n`, so a page keeps its order until it is given a new seed. */
+function chance(seed: number, n: number): number {
+  const x = Math.sin(seed * 9973 + n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * The listener's own sections spread among the others, in an order and at places that follow from `seed`. No two of
+ * their own end up next to each other while there are enough others to part them. The others keep their order.
+ */
+export function scatter<T>(own: readonly T[], others: readonly T[], seed: number): T[] {
+  const mixed = own
+    .map((item, i) => ({ item, at: chance(seed, i + 1) }))
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.item);
+  // Places among the others: before each one, and after the last.
+  const gaps = others.length + 1;
+  const parted = Math.min(mixed.length, gaps);
+  const places = new Map<number, T>();
+  for (let i = 0; i < parted; i++) {
+    // Each takes a place within its own stretch of the page, so they are spread down it.
+    const from = Math.ceil((i * gaps) / parted);
+    const to = Math.ceil(((i + 1) * gaps) / parted);
+    places.set(from + Math.floor(chance(seed, 100 + i) * (to - from)), mixed[i]);
+  }
+  const page: T[] = [];
+  for (let gap = 0; gap < gaps; gap++) {
+    const here = places.get(gap);
+    if (here !== undefined) page.push(here);
+    if (gap < others.length) page.push(others[gap]);
+  }
+  // More of their own than there are places: the rest go at the end.
+  return [...page, ...mixed.slice(parted)];
+}
+
 const releasedAt = (a: Album) => Date.parse(a.releaseDate ?? '') || 0;
 
 /** The newest release of each artist, newest first, leaving out those shown already. */

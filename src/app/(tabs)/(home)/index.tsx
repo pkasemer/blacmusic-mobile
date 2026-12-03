@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -7,7 +7,8 @@ import { artistLine, releaseLine } from '@/domain/artists';
 import { playQueue } from '@/audio/music/musicEngine';
 import { useAlbums, useFeaturedArtists, useFollowedReleases, useMyPlaylists, usePlayables, usePlaylistGroups, usePlaylists, usePodcasts } from '@/api/blac/queries';
 import { Artwork } from '@/components/Artwork';
-import { ForYou } from '@/components/ForYou';
+import { useForYou, type Section } from '@/components/ForYou';
+import { scatter } from '@/domain/forYou';
 import { HomeHero, TILE_SIZE, type HomeFeatured, type HomeTile } from '@/components/HomeHero';
 import { AlbumShelf, ArtistShelf, PlaylistShelf, PodcastShelf } from '@/components/MusicShelf';
 import { PlaylistCover } from '@/components/PlaylistCover';
@@ -42,11 +43,13 @@ function tracksInOrder(ids: string[], items: Playable[] | undefined): Track[] {
 export default function HomeScreen() {
   const offline = useIsOffline();
   const insets = useSafeAreaInsets();
-  // A pull also has the personal part pick again.
+  // A pull also has the personal sections pick again, and move.
   const [round, setRound] = useState(0);
+  const [seed, setSeed] = useState(() => Math.random());
   const refreshControl = usePullToRefresh(
     useCallback(() => {
       setRound((r) => r + 1);
+      setSeed(Math.random());
       return refreshMusic();
     }, []),
   );
@@ -219,6 +222,22 @@ export default function HomeScreen() {
     void albums.refetch();
   };
 
+  // What we recommend to everyone: only the sections with something in them, so the personal ones can be placed between.
+  const shared: Section[] = [];
+  if (newReleases.data?.length) shared.push({ key: 'new', node: <AlbumShelf title="New releases" albums={newReleases.data} more={{ list: 'new-releases' }} /> });
+  if (artists.data?.length) shared.push({ key: 'artists', node: <ArtistShelf title="Featured artists" artists={artists.data} more={{ list: 'featured-artists' }} /> });
+  if (albums.data?.length) shared.push({ key: 'albums', node: <AlbumShelf title="Featured releases" albums={albums.data} more={{ list: 'featured-albums' }} /> });
+  // The themed playlists: one shelf per editorial group ("Workout", "Throwback"…), named and ordered by the backend.
+  if (groupShelves.length > 0) {
+    for (const g of groupShelves) shared.push({ key: `group-${g.id}`, node: <PlaylistShelf title={g.title} playlists={g.playlists} more={{ list: 'group', ref: g.id }} /> });
+  } else if (recommendedPlaylists.length > 0) {
+    shared.push({ key: 'playlists', node: <PlaylistShelf title="Playlists" playlists={recommendedPlaylists} more={{ list: 'playlists' }} /> });
+  }
+  if (podcasts.data?.length) shared.push({ key: 'podcasts', node: <PodcastShelf podcasts={podcasts.data} more={{ list: 'podcasts' }} /> });
+  // Likes, recently played and your playlists are in the Library.
+  const own = useForYou({ newReleases: newReleases.data ?? [], withYourSound: featured?.label !== 'Made for you', round });
+  const sections = scatter(own, shared, seed);
+
   // With no connection, Home is what is on the phone.
   if (offline) {
     return (
@@ -253,28 +272,7 @@ export default function HomeScreen() {
         ) : empty ? (
           <ScreenState kind="empty" title="Nothing here yet" message="New songs and podcasts will show up here." />
         ) : (
-          <>
-            {/* What is yours first. Likes, recently played and your playlists are in the Library. */}
-            <ForYou key={round} newReleases={newReleases.data ?? []} withYourSound={featured?.label !== 'Made for you'} />
-            {/* Then what we recommend to everyone. */}
-            <AlbumShelf title="New releases" albums={newReleases.data} more={{ list: 'new-releases' }} />
-            <ArtistShelf title="Featured artists" artists={artists.data} more={{ list: 'featured-artists' }} />
-            <AlbumShelf title="Featured releases" albums={albums.data} more={{ list: 'featured-albums' }} />
-            {/* Then the themed playlists: one shelf per editorial group ("Workout", "Throwback"…), named and ordered by the backend. */}
-            {groupShelves.length > 0 ? (
-              groupShelves.map((g) => (
-                <PlaylistShelf
-                  key={g.id}
-                  title={g.title}
-                  playlists={g.playlists}
-                  more={{ list: 'group', ref: g.id }}
-                />
-              ))
-            ) : (
-              <PlaylistShelf title="Playlists" playlists={recommendedPlaylists} more={{ list: 'playlists' }} />
-            )}
-            <PodcastShelf podcasts={podcasts.data} more={{ list: 'podcasts' }} />
-          </>
+          sections.map((section) => <Fragment key={section.key}>{section.node}</Fragment>)
         )}
 
         <Text variant="label" color="textTertiary" style={{ textAlign: 'center', marginTop: 4 }}>
