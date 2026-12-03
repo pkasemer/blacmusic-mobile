@@ -162,15 +162,15 @@ function useMixSections(round: number): Section[] {
     [seeds, found, excluded],
   );
   const mixes = useQueries({ queries: picks.map(({ track }) => ({ queryKey: mixKey(track.id), queryFn: () => fetchMix(track, 'mix') })) });
-  return picks.flatMap(({ track, liked }, i) => {
+  return picks.flatMap(({ track }, i) => {
     const mix = mixes[i]?.data;
     if (!mix || mix.tracks.length < SMALLEST_MIX) return [];
     const tracks = [mix.reference, ...mix.tracks];
     const open = () => router.push({ pathname: '/mix/[id]', params: { id: track.id } });
-    // The song it is based on leads the list, so the card's title can say why it is here.
+    // The song it is based on leads the list, and the card's title names it.
     const node = (
       <PickCard
-        title={`Because you ${liked ? 'liked' : 'played'} ${track.title} by ${artistLine(track)}`}
+        title={`Inspired by ${track.title} by ${artistLine(track)}`}
         // Said as it is: a mix is songs of the same genre.
         caption={[`${tracks.length} songs`, track.genre].filter(Boolean).join(' · ')}
         onPress={open}
