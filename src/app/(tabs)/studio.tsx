@@ -436,7 +436,7 @@ function StudioHome() {
 
         {profile ? <InsightsSummary /> : null}
 
-        <SettingsGroup title="Tools" separatorInset={58}>
+        <SettingsGroup title="Tools">
           {USES_BACKEND ? <ImportSongsRow key="import" /> : null}
           {profile ? (
             <View key="storage">

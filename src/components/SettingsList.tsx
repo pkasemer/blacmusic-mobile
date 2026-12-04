@@ -4,6 +4,7 @@ import { showDialog } from '@/utils/alert';
 import { ChevronRight, type LucideProps } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
+import { CENTRED } from './Menu';
 import { Text } from './Text';
 
 /**
@@ -23,9 +24,12 @@ export function useGroupedColors() {
   };
 }
 
-const ICON_TILE = 30;
-const SEPARATOR_INSET_WITH_ICON = 58;
-const SEPARATOR_INSET = 16;
+const ROW_PAD = 16;
+const ROW_GAP = 14;
+/** Every row's icon sits in a column of this width, so icons line up down the page and so do the names after them. */
+const ICON_COLUMN = 24;
+const SEPARATOR_INSET_WITH_ICON = ROW_PAD + ICON_COLUMN + ROW_GAP;
+const SEPARATOR_INSET = ROW_PAD;
 
 /** A rounded group of rows, with an optional heading above and a note below. */
 export function SettingsGroup({
@@ -75,22 +79,12 @@ export interface RowIcon {
   Icon: ComponentType<LucideProps>;
 }
 
-/** A single-colour icon, black in light mode and white in dark mode, on a soft grey tile. */
+/** A single-colour icon, black in light mode and white in dark mode, with nothing behind it. */
 function RowGlyph({ icon }: { icon: RowIcon }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
-    <View
-      style={{
-        width: ICON_TILE,
-        height: ICON_TILE,
-        borderRadius: 8,
-        borderCurve: 'continuous',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)',
-      }}
-    >
-      <icon.Icon size={18} color={colors.text} strokeWidth={1.9} />
+    <View style={{ width: ICON_COLUMN, height: ICON_COLUMN, alignItems: 'center', justifyContent: 'center' }}>
+      <icon.Icon size={22} color={colors.text} strokeWidth={1.8} />
     </View>
   );
 }
@@ -126,10 +120,10 @@ export function SettingsRow({
 }) {
   const g = useGroupedColors();
   const content = (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: subtitle ? 9 : 7, paddingHorizontal: 16 }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minHeight: 50, paddingVertical: subtitle ? 10 : 8, paddingHorizontal: ROW_PAD }, style]}>
       {icon ? <RowGlyph icon={icon} /> : null}
       <View style={{ flex: 1, gap: 1, alignItems: center ? 'center' : 'stretch' }}>
-        <Text variant="body" color={destructive ? 'danger' : 'text'} numberOfLines={1}>
+        <Text variant="body" color={destructive ? 'danger' : 'text'} numberOfLines={1} style={CENTRED}>
           {title}
         </Text>
         {subtitle ? (
@@ -139,12 +133,13 @@ export function SettingsRow({
         ) : null}
       </View>
       {value ? (
-        <Text variant="body" color="textSecondary" numberOfLines={1} style={{ maxWidth: '45%' }}>
+        <Text variant="body" color="textSecondary" numberOfLines={1} style={{ ...CENTRED, maxWidth: '45%' }}>
           {value}
         </Text>
       ) : null}
       {right}
-      {chevron ? <ChevronRight size={18} color={g.chevron} strokeWidth={2.5} /> : null}
+      {/* Pulled in a little: the arrow's own shape leaves space around it */}
+      {chevron ? <ChevronRight size={18} color={g.chevron} strokeWidth={2.5} style={{ marginLeft: -6, marginRight: -4 }} /> : null}
     </View>
   );
   if (!onPress) return content;
