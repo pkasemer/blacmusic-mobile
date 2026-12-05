@@ -5,7 +5,7 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type ListRenderItem } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowDownToLine, Disc3, Globe, Heart, History, ListMusic, Lock, Music, Plus, Search, Shuffle, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
+import { ArrowDownToLine, Disc3, Globe, Heart, History, ListMusic, Lock, Music, Plus, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMyPlaylists } from '@/api/blac/queries';
@@ -356,21 +356,9 @@ function Downloads() {
         <DetailActions
           wide
           allInMore
-          shuffle={false}
           items={playable}
           source={{ type: 'downloads' }}
           actions={[
-            playable.length > 1 && (
-              <ActionButton
-                key="shuffle"
-                label="Shuffle"
-                icon={<Shuffle size={19} color={button.ink} />}
-                onPress={() => {
-                  haptics.select();
-                  playQueue(playable, Math.floor(Math.random() * playable.length), { shuffle: true, source: { type: 'downloads' } });
-                }}
-              />
-            ),
             ...VIEWS.map(({ value, label, Icon }) => (
               <ActionButton
                 key={value}
