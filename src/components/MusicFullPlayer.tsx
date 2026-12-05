@@ -58,12 +58,20 @@ const SOFT_FILL = 'rgba(255,255,255,0.18)';
 
 type Panel = 'cover' | 'lyrics' | 'queue';
 
+/**
+ * A button at the end of a control row is wider than its icon. It is pulled out by that spare space (and the little the
+ * icon's own shape leaves), so what is seen starts and ends where the progress bar does.
+ */
+const EDGE = 17;
+const atEdge = (edge?: 'left' | 'right') => ({ marginLeft: edge === 'left' ? -EDGE : 0, marginRight: edge === 'right' ? -EDGE : 0 });
+
 /** A plain icon button for the bottom row and the queue pills: no background unless it is switched on. */
 function BarButton({
   label,
   onPress,
   active,
   disabled,
+  edge,
   ink,
   children,
 }: {
@@ -71,6 +79,7 @@ function BarButton({
   onPress: () => void;
   active?: boolean;
   disabled?: boolean;
+  edge?: 'left' | 'right';
   ink: Ink;
   children: React.ReactNode;
 }) {
@@ -90,6 +99,7 @@ function BarButton({
         justifyContent: 'center',
         backgroundColor: active ? ink.primary : 'transparent',
         opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
+        ...atEdge(edge),
       })}
     >
       {children}
@@ -98,7 +108,7 @@ function BarButton({
 }
 
 /** Shuffle or repeat beside the transport: just the icon, bright with a dot under it when on. */
-function ModeButton({ label, on, onPress, disabled, ink, children }: { label: string; on: boolean; onPress: () => void; disabled?: boolean; ink: Ink; children: React.ReactNode }) {
+function ModeButton({ label, on, onPress, disabled, edge, ink, children }: { label: string; on: boolean; onPress: () => void; disabled?: boolean; edge: 'left' | 'right'; ink: Ink; children: React.ReactNode }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -107,7 +117,7 @@ function ModeButton({ label, on, onPress, disabled, ink, children }: { label: st
       onPress={onPress}
       disabled={disabled}
       hitSlop={10}
-      style={({ pressed }) => ({ width: 52, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.5 : on ? 1 : 0.55 })}
+      style={({ pressed }) => ({ width: 52, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.5 : on ? 1 : 0.55, ...atEdge(edge) })}
     >
       {children}
       <View style={{ position: 'absolute', bottom: 2, width: 4, height: 4, borderRadius: 2, backgroundColor: on ? ink.primary : 'transparent' }} />
@@ -125,7 +135,7 @@ function Transport({ label, onPress, disabled, children }: { label: string; onPr
       disabled={disabled}
       hitSlop={14}
       style={({ pressed }) => ({
-        width: 66,
+        width: 72,
         height: 76,
         alignItems: 'center',
         justifyContent: 'center',
@@ -470,8 +480,8 @@ export function MusicFullPlayer() {
             )}
 
             {/* The big three: previous, play or pause, next. Shuffle and repeat at the ends, within easy reach. */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
-              <ModeButton label={shuffle ? 'Shuffle on' : 'Shuffle off'} on={shuffle} disabled={sweeping} onPress={toggleShuffle} ink={ink}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <ModeButton edge="left" label={shuffle ? 'Shuffle on' : 'Shuffle off'} on={shuffle} disabled={sweeping} onPress={toggleShuffle} ink={ink}>
                 <Shuffle size={21} color={ink.primary} />
               </ModeButton>
               <Transport label="Previous" onPress={previousTrack} disabled={sweeping}>
@@ -490,6 +500,7 @@ export function MusicFullPlayer() {
                 <SkipForward size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
               <ModeButton
+                edge="right"
                 label={repeat === 'off' ? 'Repeat off' : repeat === 'all' ? 'Repeat all' : 'Repeat one'}
                 on={repeat !== 'off'}
                 disabled={sweeping}
@@ -501,8 +512,8 @@ export function MusicFullPlayer() {
             </View>
 
             {/* Lyrics on the left, then AirPlay (iPhone and iPad) and the sleep timer, the queue on the right */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
-              <BarButton label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={sweeping || !hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <BarButton edge="left" label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={sweeping || !hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
                 <MessageSquareQuote size={22} color={panel === 'lyrics' ? CANVAS : ink.primary} />
               </BarButton>
               <AirPlayButton tint={ink.primary} activeTint={ink.accent} />
@@ -515,7 +526,7 @@ export function MusicFullPlayer() {
                   <Moon size={22} color={ink.primary} />
                 )}
               </BarButton>
-              <BarButton label={panel === 'queue' ? 'Hide queue' : 'Show queue'} active={panel === 'queue'} disabled={sweeping} onPress={() => toggle('queue')} ink={ink}>
+              <BarButton edge="right" label={panel === 'queue' ? 'Hide queue' : 'Show queue'} active={panel === 'queue'} disabled={sweeping} onPress={() => toggle('queue')} ink={ink}>
                 <ListMusic size={22} color={panel === 'queue' ? CANVAS : ink.primary} />
               </BarButton>
             </View>
