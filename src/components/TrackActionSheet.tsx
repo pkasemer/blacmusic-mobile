@@ -7,7 +7,8 @@ import { addToQueue } from '@/audio/music/musicEngine';
 import { queuedAhead } from '@/audio/music/queue';
 import { startMix } from '@/audio/music/startMix';
 import type { Track } from '@/domain/types';
-import { cancelDownload, downloadBlockReason, downloadItem } from '@/offline/downloads';
+import { confirmRemoveDownload } from '@/offline/confirmRemove';
+import { downloadBlockReason, downloadItem } from '@/offline/downloads';
 import { useDownload } from '@/store/downloadStore';
 import { recordLike } from '@/stats/signals';
 import { useFavouritesStore, useIsFavourite } from '@/store/favouritesStore';
@@ -85,12 +86,12 @@ function TrackActionSheet({
   };
 
   const onDownload = () => {
-    if (downloaded || downloading) {
-      cancelDownload(track.id);
-      haptics.light();
-    } else if (!blocked) {
-      downloadItem(track);
+    if (download && (downloaded || downloading)) {
+      // The menu goes first, then the question.
+      dismiss(() => setTimeout(() => confirmRemoveDownload(download), 250));
+      return;
     }
+    if (!blocked) downloadItem(track);
     dismiss();
   };
 

@@ -28,7 +28,8 @@ import { TrackRow } from '@/components/TrackRow';
 import { artistLine } from '@/domain/artists';
 import { groupByArtist, groupByRelease } from '@/domain/offline';
 import type { DownloadItem, Playable, Playlist } from '@/domain/types';
-import { cancelDownload, removeAllDownloads, retryDownload } from '@/offline/downloads';
+import { confirmRemoveDownload } from '@/offline/confirmRemove';
+import { removeAllDownloads, retryDownload } from '@/offline/downloads';
 import { useDownloadStore } from '@/store/downloadStore';
 import { useFavouritesStore } from '@/store/favouritesStore';
 import { useHistoryStore } from '@/store/historyStore';
@@ -278,20 +279,6 @@ function Playlists() {
   );
 }
 
-/** Asks before a download is thrown away. */
-function confirmRemove(entry: DownloadItem) {
-  haptics.warning();
-  const saved = entry.state === 'done';
-  Alert.alert(
-    saved ? 'Remove this download?' : entry.state === 'failed' ? 'Remove from downloads?' : 'Stop this download?',
-    saved ? `“${entry.item.title}” will be deleted from this phone. It stays on Blac, to play online or download again.` : `“${entry.item.title}” will not be saved on this phone.`,
-    [
-      { text: 'Keep', style: 'cancel' },
-      { text: saved || entry.state === 'failed' ? 'Remove' : 'Stop', style: 'destructive', onPress: () => cancelDownload(entry.id) },
-    ],
-  );
-}
-
 function DownloadRow({ entry, onPlay, onMore }: { entry: DownloadItem; onPlay: () => void; onMore?: () => void }) {
   const { colors } = useTheme();
   const [openedAt] = useState(() => Date.now());
@@ -319,7 +306,7 @@ function DownloadRow({ entry, onPlay, onMore }: { entry: DownloadItem; onPlay: (
           }}
         />
       </View>
-      <Pressable onPress={() => confirmRemove(entry)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove download ${entry.item.title}`} style={{ alignSelf: 'stretch', justifyContent: 'center', paddingRight: 20 }}>
+      <Pressable onPress={() => confirmRemoveDownload(entry)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove download ${entry.item.title}`} style={{ alignSelf: 'stretch', justifyContent: 'center', paddingRight: 20 }}>
         <X size={18} color={colors.textTertiary} />
       </Pressable>
     </View>
