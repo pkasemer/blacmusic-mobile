@@ -74,6 +74,8 @@ export interface BlacApi {
   getNewReleaseAlbums(): Promise<Album[]>;
   getArtist(id: string): Promise<Artist | null>;
   getArtistAlbums(artistId: string): Promise<Album[]>;
+  /** Everything the artist has released, newest first. */
+  getDiscography(artistId: string): Promise<Album[]>;
   /** Artists like this one, never the artist itself. */
   getRelatedArtists(artistId: string): Promise<Artist[]>;
   /** Releases like this one (same genre first), never the release itself. `genre` and `artistId` help when the server cannot say. */

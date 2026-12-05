@@ -189,6 +189,7 @@ export const mockApi: BlacApi = {
   getRelatedArtists: (artistId) => delay(artistsFromTracks(TRACKS).filter((a) => a.id !== artistId)),
   getRelatedAlbums: (album) => delay(albumsFromTracks(TRACKS).filter((a) => a.id !== album.id)),
   getArtistAlbums: (artistId) => delay(albumsFromTracks(TRACKS).filter((a) => a.artistId === artistId)),
+  getDiscography: (artistId) => delay(albumsFromTracks(TRACKS).filter((a) => a.artistId === artistId)),
   getArtistPopularTracks: (artistId) => delay(TRACKS.filter((t) => t.artistId === artistId).slice(0, 10)),
   getAlbum: (id) => {
     const tracks = TRACKS.filter((t) => t.releaseId === id);

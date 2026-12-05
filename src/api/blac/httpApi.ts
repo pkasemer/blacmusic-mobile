@@ -464,6 +464,13 @@ export const httpApi: BlacApi = {
     return data.releases.map((r) => ({ ...toAlbum(r, { id: artistId, name: '' }), rankedByPopularity: data.sort === 'popular' }));
   },
 
+  getDiscography: async (artistId) => {
+    const data = await apiRequest<{ releases: WireRelease[] }>(`/v1/artists/${encodeURIComponent(artistId)}/releases`, {
+      query: { sort: 'new', limit: 200 },
+    });
+    return data.releases.map((r) => toAlbum(r, { id: artistId, name: '' }));
+  },
+
   getArtistPopularTracks: async (artistId) => {
     try {
       const data = await apiRequest<{ tracks: WireTrack[] }>(`/v1/artists/${encodeURIComponent(artistId)}/tracks`, {

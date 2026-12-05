@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Alert } from '@/utils/alert';
 import Animated from 'react-native-reanimated';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DetailSkeleton } from '@/components/DetailSkeleton';
 import { LoadingShelf, TrackRowsSkeleton } from '@/components/Skeleton';
@@ -13,14 +13,16 @@ import { queryClient } from '@/api/queryClient';
 import type { Album, Artist, Track } from '@/domain/types';
 import { useArtistStore } from '@/store/artistStore';
 import { haptics } from '@/utils/haptics';
+import { startArtistRadio } from '@/audio/music/artistRadio';
 import { playQueue } from '@/audio/music/musicEngine';
+import { MenuGroup, MenuRow } from '@/components/Menu';
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { DetailHero, HeroCover, HeroMeta, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
 import { AlbumShelf, ArtistShelf } from '@/components/MusicShelf';
 import { ShareLinkButton } from '@/components/CollectionActions';
 import { FavouriteArtistButton } from '@/components/FavouriteArtistButton';
-import { UserCheck, UserPlus } from 'lucide-react-native';
+import { Disc3, Radio, UserCheck, UserPlus } from 'lucide-react-native';
 import { ActionButton, DetailActions, useSecondaryButton } from '@/components/DetailActions';
 import { LatestRelease } from '@/components/LatestRelease';
 import { ScreenState } from '@/components/ScreenState';
@@ -95,6 +97,8 @@ export default function ArtistScreen() {
   const [showAll, setShowAll] = useState(false);
   const ownArtistId = useArtistStore((s) => s.profile?.id);
   const menu = useTrackMenu();
+  const router = useRouter();
+  const [tuning, setTuning] = useState(false);
 
   if (artist.isPending) {
     return <DetailSkeleton label="Loading artist" round coverMax={260} numbered shelf />;
@@ -153,6 +157,31 @@ export default function ArtistScreen() {
             <ShareLinkButton key="share" label={`Share ${data.name}`} message={`Listen to ${data.name} on Blac`} path={`/artist/${data.id}`} />,
           ]}
         />
+
+        {/* The whole catalogue: to listen to as a radio, or to look through by date */}
+        <MenuGroup>
+          <MenuRow
+            icon={tuning ? <ActivityIndicator size="small" color={colors.accent} /> : <Radio size={20} color={colors.accent} />}
+            label="Artist radio"
+            value={tuning ? 'Tuning in…' : 'Everything, shuffled'}
+            disabled={tuning}
+            onPress={() => {
+              haptics.select();
+              setTuning(true);
+              void startArtistRadio(data).finally(() => setTuning(false));
+            }}
+          />
+          <MenuRow
+            icon={<Disc3 size={20} color={colors.text} />}
+            label="Discography"
+            value={data.releaseCount !== undefined ? `${data.releaseCount} ${data.releaseCount === 1 ? 'release' : 'releases'}` : undefined}
+            opens
+            onPress={() => {
+              haptics.select();
+              router.push({ pathname: '/discography/[id]', params: { id: data.id } });
+            }}
+          />
+        </MenuGroup>
 
         {tracks.length > 0 ? (
           <View style={{ gap: 8 }}>

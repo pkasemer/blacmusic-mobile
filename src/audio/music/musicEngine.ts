@@ -97,6 +97,15 @@ let restarted: { song: Playable; at: number } | null = null;
 /** The listener asked for the song after the last one: move on as soon as autoplay has found one. */
 let wantedNext: Track | null = null;
 
+/** A radio is put in the queue this many songs at a time, with more added as this few are left. */
+const RADIO_BATCH = 20;
+const RADIO_AHEAD = 4;
+const RADIO_RETRY_MS = 30_000;
+/** The songs of the radio still to be queued, and which list they belong to. */
+let radio: { list: number; rest: Track[] } | null = null;
+let feeding = false;
+let radioRetryAt = 0;
+
 /** The sweeper being played, if one is. */
 let sweeperAudio: SweeperAudio | null = null;
 const songs = createSongCounter();
@@ -540,6 +549,7 @@ export function getPlaylist(): AudioPlaylist {
     // Told once, and only for the end of the whole queue.
     if (status.didJustFinish && state.index >= state.queue.length - 1) emitPlayerEvent({ type: 'ended' });
     if (status.playing) preloadNext();
+    if (status.playing || status.didJustFinish) void feedRadio();
     // More is looked for once the last song is well under way, not the moment it starts.
     if ((status.playing || status.didJustFinish) && autoplayDue(status.currentTime, status.duration, status.didJustFinish)) void keepGoing();
   });
@@ -676,10 +686,64 @@ export function playMix(reference: Track, tracks: Track[]) {
   matchUpcoming();
 }
 
+/**
+ * Plays `songs` in a random order as one long radio. `false` if the player could not take it (a sweeper is playing).
+ */
+export function playRadio(songs: Track[], source: PlaybackSource): boolean {
+  const order = shuffled(songs);
+  const before = listSeq;
+  playQueue(order.slice(0, RADIO_BATCH), 0, { shuffle: false, source });
+  if (listSeq === before) return false;
+  radio = { list: listSeq, rest: order.slice(RADIO_BATCH) };
+  return true;
+}
+
+/** The radio's songs still waiting, if the queue playing is that radio. */
+const radioWaiting = () => (radio && radio.list === listSeq ? radio.rest.length : 0);
+
+/** Adds the radio's next songs to the end of the queue as it runs low. */
+async function feedRadio() {
+  const current = radio;
+  const { active, queue, index } = useMusicStore.getState();
+  if (!active || !current || radioWaiting() === 0 || feeding || queue.length - index > RADIO_AHEAD || Date.now() < radioRetryAt) return;
+  feeding = true;
+  const asked = session;
+  try {
+    const batch = current.rest.slice(0, RADIO_BATCH).map((t) => ({ ...t }));
+    const sources = await Promise.all(batch.map(resolveOrNull));
+    await loadSettled();
+    if (asked !== session || radio !== current || current.list !== listSeq) return;
+    catchUp();
+    const found = batch.filter((_, i) => sources[i] !== null);
+    // Without a connection they stay waiting, for another try shortly.
+    if (found.length === 0) {
+      radioRetryAt = Date.now() + RADIO_RETRY_MS;
+      return;
+    }
+    current.rest = current.rest.slice(batch.length);
+    const state = useMusicStore.getState();
+    const ended = queueEnded;
+    state.set({ queue: [...state.queue, ...found], originalQueue: [...state.originalQueue, ...found] });
+    if (ended) {
+      const now = useMusicStore.getState();
+      state.set({ index: now.index + 1, playing: true, buffering: true });
+      load(now.queue, now.index + 1, now.repeat, 0, true, true);
+    } else if (getPlaylist().trackCount === state.queue.length) {
+      batch.forEach((entry, i) => {
+        const source = sources[i];
+        if (source) addToNative(entry, source);
+      });
+    }
+  } finally {
+    feeding = false;
+  }
+}
+
 /** The song to choose more from, when the one playing is the last in the queue and nothing else would follow it. */
 function lastSong(): Track | null {
   const { active, queue, index, repeat } = useMusicStore.getState();
-  const item = active && repeat === 'off' && index === queue.length - 1 ? queue[index] : undefined;
+  // A radio with songs still waiting is not at its end.
+  const item = active && repeat === 'off' && index === queue.length - 1 && radioWaiting() === 0 ? queue[index] : undefined;
   return item && item.kind === 'track' && !item.preview ? item : null;
 }
 
@@ -1173,6 +1237,7 @@ export function stopMusic({ told = false }: { told?: boolean } = {}) {
   session++;
   autoplayAsked = new WeakSet();
   autoplayRetryAt = 0;
+  radio = null;
   clearPreloads();
   // A sweeper cut short is still due.
   dropSweeper();

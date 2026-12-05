@@ -5,7 +5,8 @@
 export type PlaybackSource =
   | { type: 'playlist'; id: string; name: string }
   | { type: 'album'; id: string; name: string }
-  | { type: 'artist'; id: string; name: string }
+  /** `radio`: the artist's whole catalogue, shuffled. */
+  | { type: 'artist'; id: string; name: string; radio?: boolean }
   | { type: 'podcast'; id: string; name: string }
   | { type: 'song'; id: string; name: string }
   | { type: 'release'; id: string; name: string }
@@ -32,7 +33,7 @@ export function describeSource(source: PlaybackSource): { kind: string; name?: s
     case 'album':
       return { kind: 'Album', name: source.name };
     case 'artist':
-      return { kind: 'Artist', name: source.name };
+      return { kind: source.radio ? 'Artist radio' : 'Artist', name: source.name };
     case 'podcast':
       return { kind: 'Podcast', name: source.name };
     case 'song':
