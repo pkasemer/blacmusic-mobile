@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import type { VideoAirPlayButtonProps } from 'expo-video';
 
@@ -14,13 +14,15 @@ const NativeButton: ComponentType<VideoAirPlayButtonProps> | null =
       (require('expo-video') as typeof import('expo-video')).VideoAirPlayButton
     : null;
 
-export function AirPlayButton({ tint, activeTint }: { tint: string; activeTint: string }) {
+/** Whether this phone and build can offer AirPlay. */
+export const hasAirPlay = NativeButton !== null;
+
+/**
+ * Apple's button, drawn clear and stretched over whatever it lies on, so a tap anywhere there opens the list of
+ * speakers and TVs.
+ */
+export function AirPlayOverlay() {
   if (!NativeButton) return null;
-  return (
-    // The same room as the other buttons on the player's bottom bar.
-    <View style={{ width: 52, height: 44, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
-      {/* Speakers and TVs alike: this is music, so screens are not listed first. */}
-      <NativeButton tint={tint} activeTint={activeTint} prioritizeVideoDevices={false} style={{ width: 44, height: 44 }} />
-    </View>
-  );
+  // Speakers and TVs alike: this is music, so screens are not listed first.
+  return <NativeButton tint="transparent" activeTint="transparent" prioritizeVideoDevices={false} accessibilityLabel="AirPlay" style={StyleSheet.absoluteFill} />;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Ellipsis, ListMusic, MessageSquareQuote, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react-native';
+import { Ellipsis, ListMusic, MessageSquareQuote, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -15,14 +15,14 @@ import {
   toggleMusicPlayback,
   toggleShuffle,
 } from '@/audio/music/musicEngine';
-import { useSleepRemaining, formatCountdown } from '@/audio/sleepTimer';
 import { useArtworkPalette } from '@/hooks/useArtworkTint';
 import type { Track } from '@/domain/types';
 import { useCurrentItem, useMusicStore } from '@/store/musicStore';
 import { radius } from '@/theme';
 import { InkContext, type Ink } from '@/theme/ink';
 import { haptics } from '@/utils/haptics';
-import { AirPlayButton } from './AirPlayButton';
+import { BottomSheet } from './BottomSheet';
+import { PlayerOutputGroup } from './PlayerOutput';
 import { Artwork } from './Artwork';
 import { FavouriteButton } from './FavouriteButton';
 import { LyricsView } from './LyricsView';
@@ -107,8 +107,8 @@ function BarButton({
   );
 }
 
-/** Shuffle or repeat beside the transport: just the icon, bright with a dot under it when on. */
-function ModeButton({ label, on, onPress, disabled, edge, ink, children }: { label: string; on: boolean; onPress: () => void; disabled?: boolean; edge: 'left' | 'right'; ink: Ink; children: React.ReactNode }) {
+/** Shuffle or repeat: just the icon, bright with a dot under it when on. */
+function ModeButton({ label, on, onPress, disabled, ink, children }: { label: string; on: boolean; onPress: () => void; disabled?: boolean; ink: Ink; children: React.ReactNode }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -117,7 +117,7 @@ function ModeButton({ label, on, onPress, disabled, edge, ink, children }: { lab
       onPress={onPress}
       disabled={disabled}
       hitSlop={10}
-      style={({ pressed }) => ({ width: 52, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.5 : on ? 1 : 0.55, ...atEdge(edge) })}
+      style={({ pressed }) => ({ width: 52, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.5 : on ? 1 : 0.55 })}
     >
       {children}
       <View style={{ position: 'absolute', bottom: 2, width: 4, height: 4, borderRadius: 2, backgroundColor: on ? ink.primary : 'transparent' }} />
@@ -135,7 +135,7 @@ function Transport({ label, onPress, disabled, children }: { label: string; onPr
       disabled={disabled}
       hitSlop={14}
       style={({ pressed }) => ({
-        width: 72,
+        width: 76,
         height: 76,
         alignItems: 'center',
         justifyContent: 'center',
@@ -168,7 +168,8 @@ export function MusicFullPlayer() {
   const [sleepOpen, setSleepOpen] = useState(false);
   // The song whose artists are listed.
   const [artistsOfTrack, setArtistsOfTrack] = useState<Track | null>(null);
-  const sleepRemaining = useSleepRemaining();
+  // What the "…" opens for a podcast or an unpublished preview, which have no song menu.
+  const [outputOpen, setOutputOpen] = useState(false);
   const router = useRouter();
   const menu = useTrackMenu();
   const source = useMusicStore((s) => s.source);
@@ -320,28 +321,27 @@ export function MusicFullPlayer() {
   const actions = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       {item.kind === 'track' && item.preview ? null : <FavouriteButton itemId={item.id} color={ink.primary} />}
-      {playable ? (
-        <Pressable
-          onPress={() => {
-            haptics.select();
-            menu.open(item, { onNavigate: minimise, taste: true });
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="More options"
-          style={({ pressed }) => ({
-            width: 34,
-            height: 34,
-            borderRadius: 17,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: SOFT_FILL,
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          <Ellipsis size={20} color={ink.primary} />
-        </Pressable>
-      ) : null}
+      <Pressable
+        onPress={() => {
+          haptics.select();
+          if (playable) menu.open(item, { onNavigate: minimise, taste: true, onSleepTimer: () => setSleepOpen(true) });
+          else setOutputOpen(true);
+        }}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="More options"
+        style={({ pressed }) => ({
+          width: 34,
+          height: 34,
+          borderRadius: 17,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: SOFT_FILL,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <Ellipsis size={20} color={ink.primary} />
+      </Pressable>
     </View>
   );
 
@@ -479,11 +479,8 @@ export function MusicFullPlayer() {
               <SeekBar slim fillColor={ink.primary} trackColor="rgba(255,255,255,0.2)" loadedColor="rgba(255,255,255,0.3)" />
             )}
 
-            {/* The big three: previous, play or pause, next. Shuffle and repeat at the ends, within easy reach. */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <ModeButton edge="left" label={shuffle ? 'Shuffle on' : 'Shuffle off'} on={shuffle} disabled={sweeping} onPress={toggleShuffle} ink={ink}>
-                <Shuffle size={21} color={ink.primary} />
-              </ModeButton>
+            {/* The big three: previous, play or pause, next */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
               <Transport label="Previous" onPress={previousTrack} disabled={sweeping}>
                 <SkipBack size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
@@ -499,33 +496,19 @@ export function MusicFullPlayer() {
               <Transport label="Next" onPress={nextTrack} disabled={sweeping || (atEnd && !canFollow)}>
                 <SkipForward size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
-              <ModeButton
-                edge="right"
-                label={repeat === 'off' ? 'Repeat off' : repeat === 'all' ? 'Repeat all' : 'Repeat one'}
-                on={repeat !== 'off'}
-                disabled={sweeping}
-                onPress={cycleRepeat}
-                ink={ink}
-              >
-                <RepeatIcon size={21} color={ink.primary} />
-              </ModeButton>
             </View>
 
-            {/* Lyrics on the left, then AirPlay (iPhone and iPad) and the sleep timer, the queue on the right */}
+            {/* Lyrics on the left, then shuffle and repeat, the queue on the right */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <BarButton edge="left" label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={sweeping || !hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
                 <MessageSquareQuote size={22} color={panel === 'lyrics' ? CANVAS : ink.primary} />
               </BarButton>
-              <AirPlayButton tint={ink.primary} activeTint={ink.accent} />
-              <BarButton label="Sleep timer" onPress={() => setSleepOpen(true)} ink={ink}>
-                {sleepRemaining !== null ? (
-                  <Text variant="caption" style={{ color: ink.primary, fontVariant: ['tabular-nums'] }}>
-                    {formatCountdown(sleepRemaining)}
-                  </Text>
-                ) : (
-                  <Moon size={22} color={ink.primary} />
-                )}
-              </BarButton>
+              <ModeButton label={shuffle ? 'Shuffle on' : 'Shuffle off'} on={shuffle} disabled={sweeping} onPress={toggleShuffle} ink={ink}>
+                <Shuffle size={21} color={ink.primary} />
+              </ModeButton>
+              <ModeButton label={repeat === 'off' ? 'Repeat off' : repeat === 'all' ? 'Repeat all' : 'Repeat one'} on={repeat !== 'off'} disabled={sweeping} onPress={cycleRepeat} ink={ink}>
+                <RepeatIcon size={21} color={ink.primary} />
+              </ModeButton>
               <BarButton edge="right" label={panel === 'queue' ? 'Hide queue' : 'Show queue'} active={panel === 'queue'} disabled={sweeping} onPress={() => toggle('queue')} ink={ink}>
                 <ListMusic size={22} color={panel === 'queue' ? CANVAS : ink.primary} />
               </BarButton>
@@ -533,6 +516,9 @@ export function MusicFullPlayer() {
           </View>
         </View>
       </InkContext.Provider>
+      <BottomSheet visible={outputOpen} onClose={() => setOutputOpen(false)}>
+        {(dismiss) => <PlayerOutputGroup onSleepTimer={() => dismiss(() => setTimeout(() => setSleepOpen(true), 250))} />}
+      </BottomSheet>
       <SleepTimerSheet visible={sleepOpen} onClose={() => setSleepOpen(false)} />
       <SongArtistsSheet track={artistsOfTrack} onClose={() => setArtistsOfTrack(null)} onOpen={(id) => goTo(() => router.push({ pathname: '/artist/[id]', params: { id } }))} />
       {menu.sheet}

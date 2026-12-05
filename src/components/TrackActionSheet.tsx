@@ -23,6 +23,7 @@ import { shareLink } from '@/utils/share';
 import { Artwork } from './Artwork';
 import { BottomSheet } from './BottomSheet';
 import { MenuGroup, MenuRow, QuickAction } from './Menu';
+import { PlayerOutputGroup } from './PlayerOutput';
 import { AddToPlaylistSheet } from './PlaylistSheets';
 import { SongArtists } from './SongArtists';
 import { SongArtistsSheet } from './SongArtistsSheet';
@@ -142,6 +143,12 @@ function TrackActionSheet({
     });
   };
 
+  const onSleep = () => {
+    haptics.select();
+    // The next sheet waits until this one has gone.
+    dismiss(() => setTimeout(() => options?.onSleepTimer?.(), 250));
+  };
+
   const onMix = async () => {
     haptics.select();
     setMixBusy(true);
@@ -226,6 +233,8 @@ function TrackActionSheet({
           />
         </MenuGroup>
 
+        {options?.onSleepTimer ? <PlayerOutputGroup onSleepTimer={onSleep} /> : null}
+
         {canGoToSong || canGoToAlbum || canGoToArtist ? (
           <MenuGroup>
             {canGoToSong ? <MenuRow icon={<Info size={ICON} color={iconColor} />} label="Song details" opens onPress={onSong} /> : null}
@@ -268,6 +277,8 @@ export interface TrackMenuOptions {
   onNavigate?: () => void;
   /** Offers leaving the song out of the listener's taste profile (the player's menu). */
   taste?: boolean;
+  /** The player's menu: adds its section with AirPlay and the sleep timer, which this opens. */
+  onSleepTimer?: () => void;
   removeLabel?: string;
 }
 
