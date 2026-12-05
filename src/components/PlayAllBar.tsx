@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Play, Shuffle } from 'lucide-react-native';
 import { playQueue } from '@/audio/music/musicEngine';
@@ -11,7 +12,10 @@ export function PlayAllBar({
   items,
   label = 'Play',
   source,
+  extra,
 }: {
+  /** One more button after Shuffle. */
+  extra?: ReactNode;
   items: Playable[];
   label?: string;
   /** Where these songs come from, shown in the player as "Playing from…". */
@@ -62,6 +66,7 @@ export function PlayAllBar({
         <Shuffle size={17} color={colors.text} />
         <Text variant="bodyStrong">Shuffle</Text>
       </Pressable>
+      {extra}
     </View>
   );
 }

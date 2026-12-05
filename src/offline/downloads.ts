@@ -3,6 +3,7 @@ import { blacApi } from '@/api/blac';
 import { cacheImage } from '@/cache/imageCache';
 import type { DownloadItem, Playable } from '@/domain/types';
 import { useDownloadStore } from '@/store/downloadStore';
+import { useLikesDownloadStore } from '@/store/likesDownloadStore';
 import { haptics } from '@/utils/haptics';
 
 /**
@@ -136,6 +137,8 @@ export function stopDownloads() {
 }
 
 export function removeAllDownloads() {
+  // Having cleared them, the listener does not want likes filling the phone again by themselves.
+  useLikesDownloadStore.getState().stop();
   [...running.keys()].forEach((id) => running.get(id)?.abort());
   waiting.length = 0;
   try {

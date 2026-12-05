@@ -9,6 +9,7 @@ import { playQueue } from '@/audio/music/musicEngine';
 import { formatBytes } from '@/cache/imageCache';
 import { Artwork } from '@/components/Artwork';
 import { GradientCard, GradientSurface } from '@/components/GradientCard';
+import { LikesDownloadButton } from '@/components/LikesDownloadButton';
 import { PlayAllBar } from '@/components/PlayAllBar';
 import { DownloadGroupCard } from '@/components/offline/DownloadGroupCard';
 import { useOfflineItems } from '@/components/offline/useOfflineItems';
@@ -343,6 +344,7 @@ export default function LibraryScreen() {
         <PlayAllBar
           items={segment === 'downloads' ? playableDownloads : songList}
           source={{ type: segment }}
+          extra={segment === 'favourites' ? <LikesDownloadButton items={favouriteItems} /> : null}
         />
       )}
     </View>

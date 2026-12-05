@@ -24,7 +24,9 @@ import { useYourSound } from '@/onboarding/yourSound';
 import { useTasteExclusions } from '@/taste/exclusions';
 import { useTasteStore } from '@/store/tasteStore';
 import { useSaveProgress } from '@/audio/music/useSaveProgress';
+import { useAutoDownloadLikes } from '@/offline/likesDownload';
 import { useRemoveGone } from '@/offline/removeGone';
+import { useLikesDownloadStore } from '@/store/likesDownloadStore';
 import { useArtistWatch } from '@/studio/useArtistWatch';
 import { AndroidDialogs } from '@/components/AndroidDialogs';
 import { MusicFullPlayer } from '@/components/MusicFullPlayer';
@@ -52,7 +54,7 @@ import { fontSources, HEADER_TITLE_STYLE } from '@/theme/fonts';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** True once both persisted Zustand stores have been read from AsyncStorage. */
-const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore, useTasteStore, useSweeperStore];
+const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore, useTasteStore, useSweeperStore, useLikesDownloadStore];
 
 function useStoresHydrated() {
   const allHydrated = () => persistedStores.every((store) => store.persist.hasHydrated());
@@ -113,6 +115,7 @@ function AppShell() {
   useAudioMode();
   useSleepTimerEngine();
   useSweeperSettings();
+  useAutoDownloadLikes();
   useRecordListeningHistory();
   useEffect(subscribeAppFocus, []);
   // Downloads cut short by the app closing cannot resume: mark them failed so they can be retried.

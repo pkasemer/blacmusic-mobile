@@ -18,6 +18,7 @@ import type { PlaybackSource } from './source';
 import { nextSweeper, playSweeperAudio, type SweeperAudio } from './sweeper';
 import { createSongCounter, isDue, placeAfter } from './sweeperRules';
 import {
+  autoplayDue,
   jumpKeepingQueued,
   moveUpcoming,
   nextRepeatMode,
@@ -46,7 +47,8 @@ import {
  * and renewed before it runs out (see `resolveSource`).
  */
 
-const PREVIOUS_RESTART_AFTER_SEC = 3;
+/** A second tap on Previous within this long of the first goes to the song before. */
+const PREVIOUS_AGAIN_MS = 4000;
 /** A queued link is renewed once it has less than this left. */
 const REFRESH_AHEAD_MS = 10 * 60 * 1000;
 // The next song is preloaded once the playing one is this far ahead of itself, or has little left to play. Without
@@ -89,6 +91,11 @@ const skips = createSkipRun<Track>();
 let listSeq = 0;
 /** A new mix is being chosen. */
 let choosingAgain = false;
+
+/** The song Previous last took to its start, and when. */
+let restarted: { song: Playable; at: number } | null = null;
+/** The listener asked for the song after the last one: move on as soon as autoplay has found one. */
+let wantedNext: Track | null = null;
 
 /** The sweeper being played, if one is. */
 let sweeperAudio: SweeperAudio | null = null;
@@ -533,7 +540,8 @@ export function getPlaylist(): AudioPlaylist {
     // Told once, and only for the end of the whole queue.
     if (status.didJustFinish && state.index >= state.queue.length - 1) emitPlayerEvent({ type: 'ended' });
     if (status.playing) preloadNext();
-    if (status.playing || status.didJustFinish) void keepGoing();
+    // More is looked for once the last song is well under way, not the moment it starts.
+    if ((status.playing || status.didJustFinish) && autoplayDue(status.currentTime, status.duration, status.didJustFinish)) void keepGoing();
   });
 
   return created;
@@ -675,6 +683,18 @@ function lastSong(): Track | null {
   return item && item.kind === 'track' && !item.preview ? item : null;
 }
 
+/** Next on the last song, before autoplay has looked: look now, and move on when there is something to move to. */
+function skipIntoAutoplay() {
+  const reference = lastSong();
+  if (!reference) return;
+  wantedNext = reference;
+  if (useMusicStore.getState().findingMore) return;
+  autoplayAsked.delete(reference);
+  autoplayRetryAt = 0;
+  showToast('Finding more songs like this…');
+  void keepGoing();
+}
+
 /**
  * Autoplay: when the last song of the queue is playing, adds songs chosen from it, so the music carries on. They go at
  * the end, which never touches the playing song. If it has already finished by the time they arrive, they start.
@@ -696,6 +716,7 @@ async function keepGoing() {
     // The listener may have added songs or started something else meanwhile.
     if (!stillLast()) {
       autoplayAsked.delete(reference);
+      if (wantedNext === reference) wantedNext = null;
       return;
     }
     const found = entries.filter((_, i) => sources[i] !== null);
@@ -707,6 +728,8 @@ async function keepGoing() {
     found.forEach((entry) => autoplay.set(entry, reference));
     state.set({ queue: [...state.queue, ...found], originalQueue: [...state.originalQueue, ...found], autoplay });
     showToast(`Autoplay: songs like “${reference.title}” are up next`);
+    const wanted = wantedNext === reference;
+    if (wanted) wantedNext = null;
     if (ended) {
       const { queue, index, repeat } = useMusicStore.getState();
       state.set({ index: index + 1, playing: true, buffering: true });
@@ -716,11 +739,16 @@ async function keepGoing() {
         const source = sources[i];
         if (source) addToNative(entry, source);
       });
+      if (wanted) nextTrack();
     }
   } catch {
     autoplayAsked.delete(reference);
     autoplayRetryAt = Date.now() + AUTOPLAY_RETRY_MS;
   } finally {
+    if (wantedNext === reference) {
+      wantedNext = null;
+      showToast('No more songs like this to play right now');
+    }
     if (asked === session) useMusicStore.getState().set({ findingMore: false });
   }
 }
@@ -839,7 +867,10 @@ export function nextTrack() {
   if (!state.active || state.queue.length === 0 || waitingForSweeper()) return;
   haptics.light();
   const atEnd = state.index >= state.queue.length - 1;
-  if (atEnd && state.repeat !== 'all') return;
+  if (atEnd && state.repeat !== 'all') {
+    skipIntoAutoplay();
+    return;
+  }
   emitPlayerEvent({ type: 'leaving', reason: 'next' });
   releaseHold();
   pauseForSweeper(state.queue[atEnd ? 0 : state.index + 1]);
@@ -854,13 +885,30 @@ function pauseForSweeper(target: Playable | undefined) {
   if (!pausedHere && sweeperGoesBefore(target)) getPlaylist().pause();
 }
 
+/** The Previous button: the first tap goes to the start of the song, another soon after to the song before. */
 export function previousTrack() {
   const state = useMusicStore.getState();
-  const player = getPlaylist();
+  if (!state.active || waitingForSweeper()) return;
+  const current = state.queue[state.index];
+  const again = restarted?.song === current && Date.now() - restarted.at < PREVIOUS_AGAIN_MS;
+  if (!again || state.index === 0) {
+    haptics.light();
+    restarted = { song: current, at: Date.now() };
+    void getPlaylist().seekTo(0);
+    return;
+  }
+  skipToPrevious();
+  // Tapping on goes further back.
+  restarted = { song: state.queue[state.index - 1], at: Date.now() };
+}
+
+/** Straight to the song before, as a swipe of the artwork does. On the first song, to its start. */
+export function skipToPrevious() {
+  const state = useMusicStore.getState();
   if (!state.active || waitingForSweeper()) return;
   haptics.light();
-  // Like every player: a second tap goes back a track, the first restarts the current one.
-  if (player.currentTime > PREVIOUS_RESTART_AFTER_SEC || state.index === 0) {
+  const player = getPlaylist();
+  if (state.index === 0) {
     void player.seekTo(0);
     return;
   }

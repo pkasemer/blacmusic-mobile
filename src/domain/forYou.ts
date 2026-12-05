@@ -32,8 +32,8 @@ export function mixSeeds(tastes: Record<string, Heard>, likedIds: string[], excl
     .filter(([, t]) => (t.completed > 0 || t.liked) && !isRejected(t))
     .sort(([, a], [, b]) => b.at - a.at)
     .map(([trackId, t]) => ({ trackId, liked: t.liked }));
-  // The newest likes are at the end of the list.
-  const likes = [...likedIds].reverse().filter((id) => id.startsWith('trk_') && !isRejected(tastes[id])).map((trackId) => ({ trackId, liked: true }));
+  // The newest likes are at the start of the list.
+  const likes = likedIds.filter((id) => id.startsWith('trk_') && !isRejected(tastes[id])).map((trackId) => ({ trackId, liked: true }));
   const seen = new Set<string>();
   return [...lately, ...likes].filter((s) => !excluded(s.trackId) && !seen.has(s.trackId) && seen.add(s.trackId)).slice(0, SEEDS_LOOKED_AT);
 }

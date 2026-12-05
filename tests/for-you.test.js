@@ -15,7 +15,7 @@ test('mixes start from songs lately finished or liked, never skipped or excluded
     trk_skipped: taste({ skipped: 3, at: 9 }),
     trk_out: taste({ completed: 4, at: 8 }),
   };
-  const seeds = mixSeeds(tastes, ['trk_first', 'epi_x', 'trk_new', 'trk_last'], (id) => id === 'trk_out');
+  const seeds = mixSeeds(tastes, ['trk_last', 'trk_new', 'epi_x', 'trk_first'], (id) => id === 'trk_out');
   assert.deepStrictEqual(seeds.map((s) => s.trackId), ['trk_new', 'trk_liked', 'trk_old', 'trk_last', 'trk_first']);
   assert.deepStrictEqual(seeds.map((s) => s.liked), [false, true, false, true, true]);
 });

@@ -185,6 +185,12 @@ export type RepeatMode = 'off' | 'all' | 'one';
 export const nextRepeatMode = (mode: RepeatMode): RepeatMode =>
   mode === 'off' ? 'all' : mode === 'all' ? 'one' : 'off';
 
+/** How far into the last song autoplay looks for more: a song passed over early costs no request. */
+export const AUTOPLAY_AFTER = 0.3;
+
+export const autoplayDue = (positionSec: number, durationSec: number, finished: boolean) =>
+  finished || (durationSec > 0 && positionSec >= durationSec * AUTOPLAY_AFTER);
+
 /** Seconds as "3:07" or "1:02:09". */
 export function formatTime(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
