@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Stack, useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -33,6 +33,35 @@ const REACH_UP = 400;
 
 /** The space above a hero's content, for the status bar and the back button where the system does not leave it. */
 export const heroTopPadding = (statusBar: number) => (Platform.OS === 'ios' ? BELOW_BUTTON : statusBar + NAV_BAR + BELOW_BUTTON);
+
+/** The navigation bar the system draws over a page, under the status bar. */
+const BAR = Platform.OS === 'ios' ? 44 : NAV_BAR;
+
+/**
+ * The page's name, kept at the top once the big one has scrolled out of sight, so it is clear whose page this is. It
+ * fades in behind the back button, which stays on top and works as before. Put it after the scroll view.
+ */
+export function StickyTitle({ scrollY, cover, children }: { scrollY: SharedValue<number>; /** The size of the hero's picture. */ cover: number; children: ReactNode }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const height = insets.top + BAR;
+  // How far the page has scrolled when the hero's title goes under the bar.
+  const gone = heroTopPadding(insets.top) + cover + 40 - height;
+  const style = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (scrollY.value - (gone - 24)) / 36)) }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        { position: 'absolute', top: 0, left: 0, right: 0, height, paddingTop: insets.top, paddingHorizontal: 64, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+        style,
+      ]}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>{children}</View>
+    </Animated.View>
+  );
+}
 
 /**
  * Tracks how far a detail page is scrolled. Give `onScroll` to an `Animated.ScrollView` (with
