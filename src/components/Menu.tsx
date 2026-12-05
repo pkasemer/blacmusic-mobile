@@ -4,7 +4,7 @@
  */
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type TextStyle } from 'react-native';
-import { ChevronRight } from 'lucide-react-native';
+import { Check, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
 
@@ -37,7 +37,10 @@ export function MenuRow({
   opens,
   hint,
   selected,
+  ticked,
 }: {
+  /** Ends the row in a tick: this is the choice in force. */
+  ticked?: boolean;
   icon: ReactNode;
   label: string;
   /** A few words at the end of the row, such as the album's name. */
@@ -77,6 +80,7 @@ export function MenuRow({
       <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ ...CENTRED, flex: 1, textAlign: 'right', fontSize: 13.5 }}>
         {value ?? ''}
       </Text>
+      {ticked ? <Check size={18} color={colors.accent} strokeWidth={2.8} /> : null}
       {opens ? <ChevronRight size={18} color={colors.textTertiary} style={{ marginLeft: -6, marginRight: -4 }} /> : null}
     </Pressable>
   );

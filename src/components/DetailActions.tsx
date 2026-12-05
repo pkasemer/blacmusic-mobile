@@ -63,7 +63,10 @@ export function ActionButton({
   onPress,
   hint,
   active,
+  ticked,
 }: {
+  /** In the "More" sheet: ends the line in a tick. */
+  ticked?: boolean;
   label: string;
   icon: ReactNode;
   onPress: () => void;
@@ -76,7 +79,7 @@ export function ActionButton({
   const iconOnly = useContext(IconsOnly);
   if (dismiss) {
     return (
-      <MenuRow icon={icon} label={label} hint={hint ?? label} selected={active} onPress={() => dismiss(() => setTimeout(onPress, AFTER_SHEET_MS))} />
+      <MenuRow icon={icon} label={label} hint={hint ?? label} selected={active ?? ticked} ticked={ticked} onPress={() => dismiss(() => setTimeout(onPress, AFTER_SHEET_MS))} />
     );
   }
   return (
@@ -154,7 +157,10 @@ export function DetailActions({
   actions = [],
   direct,
   wide,
+  allInMore,
 }: {
+  /** Beside Play there is only "More", holding every action. */
+  allInMore?: boolean;
   /** Play takes the room: the buttons beside it are icons alone. */
   wide?: boolean;
   /** With a single action of its own, shows it in the third place instead of behind "More". */
@@ -180,8 +186,8 @@ export function DetailActions({
   const pausable = isThis && playing;
   const own = actions.filter((a): a is ReactElement => !!a);
   const alone = !!direct && canShuffle && own.length === 1;
-  const second = alone || !canShuffle ? own[0] : null;
-  const more = alone ? [] : canShuffle ? own : own.slice(1);
+  const second = allInMore ? null : alone || !canShuffle ? own[0] : null;
+  const more = allInMore ? own : alone ? [] : canShuffle ? own : own.slice(1);
 
   return (
     // The top of the page already leaves room below its text, so the buttons sit close under it.

@@ -5,7 +5,7 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type ListRenderItem } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowDownToLine, Globe, Heart, History, ListMusic, Lock, Plus, Search, Trash2, X, type LucideIcon } from 'lucide-react-native';
+import { ArrowDownToLine, Disc3, Globe, Heart, History, ListMusic, Lock, Music, Plus, Search, Shuffle, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMyPlaylists } from '@/api/blac/queries';
@@ -313,54 +313,14 @@ function DownloadRow({ entry, onPlay, onMore }: { entry: DownloadItem; onPlay: (
 }
 
 type DownloadView = 'songs' | 'artists' | 'releases';
-const VIEWS: { value: DownloadView; label: string }[] = [
-  { value: 'songs', label: 'Songs' },
-  { value: 'artists', label: 'Artists' },
-  { value: 'releases', label: 'Albums & singles' },
+const VIEWS: { value: DownloadView; label: string; Icon: LucideIcon; shown: string }[] = [
+  { value: 'songs', label: 'Songs', Icon: Music, shown: '' },
+  { value: 'artists', label: 'Artists', Icon: UserRound, shown: 'By artist' },
+  { value: 'releases', label: 'Albums & singles', Icon: Disc3, shown: 'By album and single' },
 ];
 
-function Views({ view, onChange }: { view: DownloadView; onChange: (view: DownloadView) => void }) {
-  const { colors } = useTheme();
-  const button = useSecondaryButton();
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20 }} accessibilityRole="tablist">
-      {VIEWS.map(({ value, label }) => {
-        const chosen = view === value;
-        return (
-          <Pressable
-            key={value}
-            onPress={() => {
-              haptics.select();
-              onChange(value);
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: chosen }}
-            style={({ pressed }) => ({
-              // The longest name gets the most room.
-              flexGrow: value === 'releases' ? 1.6 : 1,
-              flexBasis: 0,
-              height: 40,
-              borderRadius: 12,
-              borderCurve: 'continuous',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderWidth: 1,
-              borderColor: chosen ? colors.primary : button.border,
-              backgroundColor: chosen ? colors.primary : 'transparent',
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14, color: chosen ? colors.onPrimary : button.ink }}>
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 function Downloads() {
+  const { colors } = useTheme();
   const button = useSecondaryButton();
   const downloads = useDownloadStore((s) => s.items);
   const entries = useMemo(() => Object.values(downloads).sort((a, b) => b.addedAt - a.addedAt), [downloads]);
@@ -385,19 +345,46 @@ function Downloads() {
 
   const shared = {
     section: 'downloads' as const,
-    detail: `${done.length} saved${bytes > 0 ? ` · ${formatBytes(bytes)}` : ''}`,
+    // Says how they are grouped, as the choice itself is behind "More".
+    detail: [`${done.length} saved`, bytes > 0 ? formatBytes(bytes) : null, VIEWS.find((v) => v.value === view)?.shown].filter(Boolean).join(' · '),
     covers: coversOf(playable),
     total: entries.length,
     query,
     onQuery: setQuery,
-    actions: (
-      <View style={{ gap: 16 }}>
-        {entries.length > 0 ? (
-          <DetailActions wide items={playable} source={{ type: 'downloads' }} actions={[<ActionButton key="remove" label="Remove all" hint="Remove all downloads" icon={<Trash2 size={18} color={button.ink} />} onPress={removeAll} />]} />
-        ) : null}
-        {entries.length > 0 ? <Views view={view} onChange={setView} /> : null}
-      </View>
-    ),
+    actions:
+      entries.length > 0 ? (
+        <DetailActions
+          wide
+          allInMore
+          shuffle={false}
+          items={playable}
+          source={{ type: 'downloads' }}
+          actions={[
+            playable.length > 1 && (
+              <ActionButton
+                key="shuffle"
+                label="Shuffle"
+                icon={<Shuffle size={19} color={button.ink} />}
+                onPress={() => {
+                  haptics.select();
+                  playQueue(playable, Math.floor(Math.random() * playable.length), { shuffle: true, source: { type: 'downloads' } });
+                }}
+              />
+            ),
+            ...VIEWS.map(({ value, label, Icon }) => (
+              <ActionButton
+                key={value}
+                label={label}
+                hint={`Show ${label.toLowerCase()}`}
+                ticked={view === value}
+                icon={<Icon size={19} color={button.ink} />}
+                onPress={() => setView(value)}
+              />
+            )),
+            <ActionButton key="remove" label="Remove all" hint="Remove all downloads" icon={<Trash2 size={19} color={colors.danger} />} onPress={removeAll} />,
+          ]}
+        />
+      ) : null,
   };
 
   if (grouped && entries.length > 0) {
