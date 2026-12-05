@@ -1,9 +1,11 @@
+import { AppState } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { createAudioPlaylist, type AudioPlaylist, type AudioSource as ExpoAudioSource } from 'expo-audio';
 import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';
 import type { Playable, Track } from '@/domain/types';
 import { localUriFor } from '@/store/downloadStore';
+import { isOffline, useNetworkStore } from '@/network/network';
 import { useMusicStore } from '@/store/musicStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useSweeperStore } from '@/store/sweeperStore';
@@ -15,6 +17,7 @@ import { fetchMix, rememberMix } from './mixData';
 import { emitPlayerEvent } from './playerEvents';
 import { createSkipRun, swapUpcoming } from './skipRun';
 import type { PlaybackSource } from './source';
+import { followConnection, followStall, MOST_TRIES, readyToRetry, type Report, type Stall } from './stallRules';
 import { nextSweeper, playSweeperAudio, type SweeperAudio } from './sweeper';
 import { createSongCounter, isDue, placeAfter } from './sweeperRules';
 import {
@@ -105,6 +108,17 @@ const RADIO_RETRY_MS = 30_000;
 let radio: { list: number; rest: Track[] } | null = null;
 let feeding = false;
 let radioRetryAt = 0;
+
+/** How far the playing song had got when last heard, to carry on from there. */
+let heard: { song: Playable; position: number } | null = null;
+/** The music has stopped for want of audio, and is being watched. */
+let stalled: { song: Playable; stall: Stall } | null = null;
+/** The player gave up on this song: pressing play must load it again. */
+let broken: Playable | null = null;
+const retries = new WeakMap<Playable, number>();
+let retrying = false;
+let retryTimer: ReturnType<typeof setInterval> | null = null;
+const RETRY_LOOK_MS = 2000;
 
 /** The sweeper being played, if one is. */
 let sweeperAudio: SweeperAudio | null = null;
@@ -500,6 +514,94 @@ function endOfHeldSong() {
   player.play();
 }
 
+// ---- Carrying on after a lost connection ------------------------------------------------------------
+
+function clearStall() {
+  stalled = null;
+  if (retryTimer) clearInterval(retryTimer);
+  retryTimer = null;
+}
+
+const positionOf = (song: Playable) => (heard?.song === song ? heard.position : 0);
+
+/** Each report from the player: remembers how far the song got, and notices when it has stopped for want of audio. */
+function watchForStall(song: Playable, report: Report, position: number, finished: boolean) {
+  if (report.playing) {
+    heard = { song, position };
+    broken = null;
+    retries.delete(song);
+  } else if (report.error) broken = song;
+  const before = stalled?.song === song ? stalled.stall : null;
+  const stall = followStall(before, report, !pausedHere && !queueEnded && !finished, Date.now());
+  if (!stall) {
+    clearStall();
+    return;
+  }
+  stalled = { song, stall: followConnection(stall, isOffline(useNetworkStore.getState()), false, Date.now()) };
+  retryTimer ??= setInterval(() => void carryOn(), RETRY_LOOK_MS);
+}
+
+/**
+ * Loads the stalled song again at the second it stopped, once there is a connection to do it with. Nothing is done if
+ * the listener has paused or moved on meanwhile.
+ */
+async function carryOn(changed = false) {
+  const waiting = stalled;
+  if (!waiting || retrying) return;
+  const offline = isOffline(useNetworkStore.getState());
+  waiting.stall = followConnection(waiting.stall, offline, changed, Date.now());
+  if (!readyToRetry(waiting.stall, offline, Date.now())) return;
+  const { song } = waiting;
+  const stillWanted = () => {
+    const { active, queue, index, sweeper } = useMusicStore.getState();
+    return stalled === waiting && active && !sweeper && !pausedHere && !switching && queue[index] === song;
+  };
+  if (!stillWanted()) {
+    clearStall();
+    return;
+  }
+  const tried = retries.get(song) ?? 0;
+  if (tried >= MOST_TRIES) {
+    clearStall();
+    pausedHere = true;
+    broken = song;
+    useMusicStore.getState().set({ playing: false, buffering: false });
+    showToast("Couldn't carry on playing. Tap play to try again.");
+    return;
+  }
+  retrying = true;
+  const old = links.get(song.id);
+  try {
+    // A new link first: it shows the server can be reached, and the old one may not work any more.
+    links.delete(song.id);
+    await resolveSource(song);
+  } catch {
+    if (old) links.set(song.id, old);
+    waiting.stall = { ...waiting.stall, since: Date.now(), lost: false, backAt: null };
+    return;
+  } finally {
+    retrying = false;
+  }
+  if (!stillWanted()) return;
+  retries.set(song, tried + 1);
+  const { queue, index, repeat } = useMusicStore.getState();
+  useMusicStore.getState().set({ buffering: true });
+  // Every song stays in the queue, even one whose link cannot be had this moment.
+  load(queue, index, repeat, positionOf(song), true, false, true);
+}
+
+/** Looks again when the connection returns or changes, and when the app comes back to the front. */
+function watchConnection() {
+  useNetworkStore.subscribe((state, previous) => {
+    const returned = isOffline(previous) && !isOffline(state);
+    const changed = state.type !== previous.type && !isOffline(state);
+    if (stalled && (returned || changed || isOffline(state))) void carryOn(changed);
+  });
+  AppState.addEventListener('change', (status) => {
+    if (status === 'active') void carryOn();
+  });
+}
+
 /** The one playlist player, created on first use. */
 export function getPlaylist(): AudioPlaylist {
   if (playlist) return playlist;
@@ -507,6 +609,7 @@ export function getPlaylist(): AudioPlaylist {
   playlist = created;
   // So a TV chosen for AirPlay gets the sound, rather than sitting on "loading".
   keepPlaybackOnPhone(created);
+  watchConnection();
 
   // The native side moved to another track (finished, or next/previous from the lock screen).
   created.addListener('trackChanged', ({ currentIndex }) => {
@@ -540,8 +643,13 @@ export function getPlaylist(): AudioPlaylist {
     } else if (status.didJustFinish) {
       queueEnded = true;
     }
+    if (!switching && created.currentIndex === state.index && item) {
+      // Android names an error when the connection fails it; iPhone just waits.
+      const error = !!(status as { error?: unknown }).error;
+      watchForStall(item, { playing: status.playing, buffering: status.isBuffering, error, loaded: loadedUpTo(created) ?? 0 }, status.currentTime, status.didJustFinish);
+    }
     // "Buffering" is waiting for audio. The phone also says so after the last song, and can while paused.
-    const buffering = status.isBuffering && !status.playing && !pausedHere && !queueEnded;
+    const buffering = (status.isBuffering || stalled !== null) && !status.playing && !pausedHere && !queueEnded;
     if (state.playing !== status.playing || state.buffering !== buffering) {
       state.set({ playing: status.playing, buffering });
     }
@@ -562,8 +670,10 @@ export function getPlaylist(): AudioPlaylist {
  * plays. Links are fetched first. Items that cannot be linked are dropped from the queue; if the starting
  * item itself cannot be linked, nothing plays.
  */
-async function startQueue(items: Playable[], startIndex: number, repeat: RepeatMode, positionSec = 0, autoplay = true, fresh = false) {
+async function startQueue(items: Playable[], startIndex: number, repeat: RepeatMode, positionSec = 0, autoplay = true, fresh = false, keepAll = false) {
   const seq = ++loadSeq;
+  clearStall();
+  broken = null;
   switching = true;
   held = false;
   pausedHere = !autoplay;
@@ -572,7 +682,7 @@ async function startQueue(items: Playable[], startIndex: number, repeat: RepeatM
   player.pause();
   player.clear();
 
-  const sources = await Promise.all(items.map(resolveOrNull));
+  const sources = await Promise.all(items.map((item) => (keepAll ? resolveOrNull(item).then((found) => found ?? sourceAtHand(item)) : resolveOrNull(item))));
   if (seq !== loadSeq) return; // a newer queue (or stop) took over while links were being fetched
 
   const sourceOf = new Map(items.map((item, i) => [item, sources[i]]));
@@ -913,6 +1023,13 @@ export function toggleMusicPlayback() {
     load(queue, index, repeat, player.currentTime);
     return;
   }
+  // The player gave up on this song (the connection failed it): it is loaded again, from where it got to.
+  if (current && broken === current) {
+    retries.delete(current);
+    useMusicStore.getState().set({ playing: true, buffering: true });
+    load(queue, index, repeat, positionOf(current), true, false, true);
+    return;
+  }
   // A song moved to while paused has not started yet: a sweeper that is due still comes first.
   if (player.currentTime < 1 && sweeperFirst(current)) return;
   player.play();
@@ -920,6 +1037,7 @@ export function toggleMusicPlayback() {
 
 export function pauseMusic() {
   pausedHere = true;
+  clearStall();
   playlist?.pause();
   sweeperAudio?.pause();
   const state = useMusicStore.getState();
@@ -1238,6 +1356,9 @@ export function stopMusic({ told = false }: { told?: boolean } = {}) {
   autoplayAsked = new WeakSet();
   autoplayRetryAt = 0;
   radio = null;
+  clearStall();
+  heard = null;
+  broken = null;
   clearPreloads();
   // A sweeper cut short is still due.
   dropSweeper();
