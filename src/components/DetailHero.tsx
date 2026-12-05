@@ -1,8 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Stack, useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import Animated, {
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -36,32 +38,6 @@ export const heroTopPadding = (statusBar: number) => (Platform.OS === 'ios' ? BE
 
 /** The navigation bar the system draws over a page, under the status bar. */
 const BAR = Platform.OS === 'ios' ? 44 : NAV_BAR;
-
-/**
- * The page's name, kept at the top once the big one has scrolled out of sight, so it is clear whose page this is. It
- * fades in behind the back button, which stays on top and works as before. Put it after the scroll view.
- */
-export function StickyTitle({ scrollY, cover, children }: { scrollY: SharedValue<number>; /** The size of the hero's picture. */ cover: number; children: ReactNode }) {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const height = insets.top + BAR;
-  // How far the page has scrolled when the hero's title goes under the bar.
-  const gone = heroTopPadding(insets.top) + cover + 40 - height;
-  const style = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (scrollY.value - (gone - 24)) / 36)) }));
-  return (
-    <Animated.View
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        { position: 'absolute', top: 0, left: 0, right: 0, height, paddingTop: insets.top, paddingHorizontal: 64, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-        style,
-      ]}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>{children}</View>
-    </Animated.View>
-  );
-}
 
 /**
  * Tracks how far a detail page is scrolled. Give `onScroll` to an `Animated.ScrollView` (with
@@ -127,8 +103,16 @@ export function HeroMeta({ children }: { children: ReactNode }) {
 export function DetailHero({
   artwork,
   scrollY,
+  name,
+  coverSize = 0,
   children,
 }: {
+  /**
+   * The page's name, for the navigation bar once the big title has scrolled under it, so it stays clear whose page this
+   * is. Give `coverSize` (the picture's size) with it.
+   */
+  name?: string;
+  coverSize?: number;
   /** What the colours come from: the cover or profile picture. */
   artwork: { id: string; logoUrl: string | null } | null;
   /** From `useHeroScroll`. When the page is pulled down past the top, the colour stretches to stay attached. */
@@ -143,6 +127,16 @@ export function DetailHero({
   const ink = isDark ? DARK_INK : null;
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
+  // How far the page has scrolled when the hero's title goes under the bar.
+  const titleGone = heroTopPadding(insets.top) + coverSize + 40 - (insets.top + BAR);
+  const [named, setNamed] = useState(false);
+  useAnimatedReaction(
+    () => !!name && scrollY.value > titleGone,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setNamed, now);
+    },
+    [name, titleGone],
+  );
   // The colour layer has a fixed size from the start (it does not wait to measure the page) and is only drawn once the
   // picture's colours are known, fading in once, so there is no stand-in colour that changes a moment later.
   const { width, height: screenHeight } = useWindowDimensions();
@@ -164,7 +158,16 @@ export function DetailHero({
   return (
     <View>
       {/* The header floats over the colour; its back button takes the readable ink colour. */}
-      <Stack.Screen options={{ headerTransparent: true, headerTitle: '', headerShadowVisible: false, headerTintColor: colors.text }} />
+      <Stack.Screen
+        options={{
+          headerTransparent: true,
+          headerShadowVisible: false,
+          headerTintColor: colors.text,
+          // The system's own title and a plain bar behind it, so it sits properly between the back button and the edge.
+          headerTitle: named ? name : '',
+          headerBackground: named ? () => <View style={{ flex: 1, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }} /> : undefined,
+        }}
+      />
       {ready ? (
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -REACH_UP, left: 0, right: 0, height, overflow: 'hidden' }, stretch]}>
           <TintBlobs tint={tint} accents={accents} active={focused} width={width} height={height} />

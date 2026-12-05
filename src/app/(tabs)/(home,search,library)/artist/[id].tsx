@@ -19,7 +19,7 @@ import { playQueue } from '@/audio/music/musicEngine';
 import { MenuGroup, MenuRow } from '@/components/Menu';
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
-import { DetailHero, HeroCover, HeroMeta, StickyTitle, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
+import { DetailHero, HeroCover, HeroMeta, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
 import { AlbumShelf, ArtistShelf } from '@/components/MusicShelf';
 import { ShareLinkButton } from '@/components/CollectionActions';
 import { FavouriteArtistButton } from '@/components/FavouriteArtistButton';
@@ -145,7 +145,7 @@ export default function ArtistScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 40, gap: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <DetailHero scrollY={scrollY} artwork={{ id: data.id, logoUrl: data.avatarUrl }}>
+        <DetailHero scrollY={scrollY} name={data.name} coverSize={cover} artwork={{ id: data.id, logoUrl: data.avatarUrl }}>
           <HeroCover size={cover} round>
             <Avatar url={data.avatarLargeUrl ?? data.avatarUrl} name={data.name} size={cover} />
           </HeroCover>
@@ -230,12 +230,6 @@ export default function ArtistScreen() {
           </View>
         ) : null}
       </Animated.ScrollView>
-      <StickyTitle scrollY={scrollY} cover={cover}>
-        <Text variant="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
-          {data.name}
-        </Text>
-        {data.verification === 'verified' ? <VerifiedBadge size={15} /> : null}
-      </StickyTitle>
       {menu.sheet}
     </TabScreen>
   );
