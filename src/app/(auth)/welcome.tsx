@@ -19,7 +19,8 @@ export default function WelcomeScreen() {
   const [sheet, setSheet] = useState<AuthMode | null>(null);
   const [lastMode, setLastMode] = useState<AuthMode>('signin');
   // Stays here after the alert has gone, until it is put away or someone signs in.
-  const ban = useBanStore((s) => s.notice);
+  const suspended = useBanStore((s) => s.suspended);
+  const appealUrl = useBanStore((s) => s.appealUrl);
   const open = (mode: AuthMode) => {
     setLastMode(mode);
     setSheet(mode);
@@ -47,16 +48,16 @@ export default function WelcomeScreen() {
             </Animated.View>
           </View>
 
-          {ban ? (
+          {suspended ? (
             <View style={{ gap: 8, padding: 16, marginBottom: 14, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' }}>
               <Text variant="bodyStrong">Account suspended</Text>
               <Text variant="caption" color="textSecondary">
-                {ban.appealUrl ? 'Read why, and ask for it to be looked at again.' : 'To ask about it, send the Blac team a message.'}
+                {appealUrl ? 'Read why, and ask for it to be looked at again.' : 'Try signing in to get a link about it, or send the Blac team a message.'}
               </Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Pressable onPress={() => openAppeal(ban.appealUrl)} hitSlop={10} accessibilityRole="link">
+                <Pressable onPress={() => openAppeal(appealUrl)} hitSlop={10} accessibilityRole="link">
                   <Text variant="bodyStrong" color="accent">
-                    {appealLabel(ban.appealUrl)}
+                    {appealLabel(appealUrl)}
                   </Text>
                 </Pressable>
                 <Pressable onPress={() => useBanStore.getState().clear()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss the suspension notice">

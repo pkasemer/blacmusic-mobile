@@ -75,7 +75,8 @@ test('signing in to a banned account says so without signing anything out', asyn
 });
 
 test('the link the server sends is kept and offered, and only a secure one', async () => {
-  const url = 'https://x.test/appeal/abc';
+  // The token is after the #, and has to arrive with it.
+  const url = 'https://x.test/appeal#abc';
   const withLink = app({ '/v1/me': [403, 'account_banned', { appealUrl: url }] });
   await assert.rejects(withLink.http.apiRequest('/v1/me'));
   assert.deepStrictEqual(withLink.seen.links, [url]);
