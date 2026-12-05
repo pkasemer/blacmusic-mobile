@@ -101,7 +101,7 @@ export default function PlaylistScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 40, gap: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <DetailHero scrollY={scrollY} artwork={{ id: playlist.id, logoUrl: tintSource }}>
+        <DetailHero scrollY={scrollY} name={playlist.name} coverSize={cover} artwork={{ id: playlist.id, logoUrl: tintSource }}>
           <HeroCover size={cover}>
             <PlaylistCover playlist={{ ...playlist, artworkUrl: playlist.artworkLargeUrl ?? playlist.artworkUrl }} size={cover} />
           </HeroCover>

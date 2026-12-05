@@ -76,7 +76,7 @@ export default function AlbumScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 40, gap: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <DetailHero scrollY={scrollY} artwork={{ id: album.id, logoUrl: album.artworkUrl }}>
+        <DetailHero scrollY={scrollY} name={album.title} coverSize={cover} artwork={{ id: album.id, logoUrl: album.artworkUrl }}>
           <HeroCover size={cover}>
             <Artwork id={album.id} logoUrl={album.artworkLargeUrl ?? album.artworkUrl} size={cover} />
           </HeroCover>

@@ -131,7 +131,7 @@ export default function TrackScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 40, gap: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <DetailHero scrollY={scrollY} artwork={{ id: track.id, logoUrl: track.artworkUrl }}>
+        <DetailHero scrollY={scrollY} name={track.title} coverSize={cover} artwork={{ id: track.id, logoUrl: track.artworkUrl }}>
           <HeroCover size={cover}>
             <Artwork id={track.id} logoUrl={track.artworkLargeUrl ?? track.artworkUrl} size={cover} />
           </HeroCover>
