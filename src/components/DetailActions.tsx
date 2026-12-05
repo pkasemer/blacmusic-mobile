@@ -158,7 +158,10 @@ export function DetailActions({
   direct,
   wide,
   allInMore,
+  sections,
 }: {
+  /** The "More" sheet in headed groups, in place of the actions in one group. */
+  sections?: { title: string; actions: ReactElement[] }[];
   /** Beside Play there is only "More", holding every action. */
   allInMore?: boolean;
   /** Play takes the room: the buttons beside it are icons alone. */
@@ -220,7 +223,7 @@ export function DetailActions({
         />
       ) : null}
       {second ? <IconsOnly.Provider value={!!wide}>{second}</IconsOnly.Provider> : null}
-      {more.length > 0 ? (
+      {more.length > 0 || sections ? (
         <MainButton
           label="More"
           iconOnly={wide}
@@ -240,9 +243,22 @@ export function DetailActions({
               </Text>
             ) : null}
             <ScrollView style={{ flexShrink: 1 }} bounces={false}>
-              <MenuGroup>
-                <InSheet.Provider value={dismiss}>{more}</InSheet.Provider>
-              </MenuGroup>
+              <InSheet.Provider value={dismiss}>
+                {sections ? (
+                  <View style={{ gap: 18 }}>
+                    {sections.map((section) => (
+                      <View key={section.title} style={{ gap: 7 }}>
+                        <Text variant="label" color="textSecondary" accessibilityRole="header" style={{ paddingHorizontal: 32 }}>
+                          {section.title}
+                        </Text>
+                        <MenuGroup>{section.actions}</MenuGroup>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <MenuGroup>{more}</MenuGroup>
+                )}
+              </InSheet.Provider>
             </ScrollView>
           </View>
         )}

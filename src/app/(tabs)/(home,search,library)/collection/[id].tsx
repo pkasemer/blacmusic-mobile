@@ -278,6 +278,20 @@ function Playlists() {
   );
 }
 
+/** Asks before a download is thrown away. */
+function confirmRemove(entry: DownloadItem) {
+  haptics.warning();
+  const saved = entry.state === 'done';
+  Alert.alert(
+    saved ? 'Remove this download?' : entry.state === 'failed' ? 'Remove from downloads?' : 'Stop this download?',
+    saved ? `“${entry.item.title}” will be deleted from this phone. It stays on Blac, to play online or download again.` : `“${entry.item.title}” will not be saved on this phone.`,
+    [
+      { text: 'Keep', style: 'cancel' },
+      { text: saved || entry.state === 'failed' ? 'Remove' : 'Stop', style: 'destructive', onPress: () => cancelDownload(entry.id) },
+    ],
+  );
+}
+
 function DownloadRow({ entry, onPlay, onMore }: { entry: DownloadItem; onPlay: () => void; onMore?: () => void }) {
   const { colors } = useTheme();
   const [openedAt] = useState(() => Date.now());
@@ -305,7 +319,7 @@ function DownloadRow({ entry, onPlay, onMore }: { entry: DownloadItem; onPlay: (
           }}
         />
       </View>
-      <Pressable onPress={() => cancelDownload(entry.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove download ${entry.item.title}`} style={{ alignSelf: 'stretch', justifyContent: 'center', paddingRight: 20 }}>
+      <Pressable onPress={() => confirmRemove(entry)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove download ${entry.item.title}`} style={{ alignSelf: 'stretch', justifyContent: 'center', paddingRight: 20 }}>
         <X size={18} color={colors.textTertiary} />
       </Pressable>
     </View>
@@ -358,18 +372,21 @@ function Downloads() {
           allInMore
           items={playable}
           source={{ type: 'downloads' }}
-          actions={[
-            ...VIEWS.map(({ value, label, Icon }) => (
-              <ActionButton
-                key={value}
-                label={label}
-                hint={`Show ${label.toLowerCase()}`}
-                ticked={view === value}
-                icon={<Icon size={19} color={button.ink} />}
-                onPress={() => setView(value)}
-              />
-            )),
-            <ActionButton key="remove" label="Remove all" hint="Remove all downloads" icon={<Trash2 size={19} color={colors.danger} />} onPress={removeAll} />,
+          sections={[
+            {
+              title: 'Filters',
+              actions: VIEWS.map(({ value, label, Icon }) => (
+                <ActionButton
+                  key={value}
+                  label={label}
+                  hint={`Show ${label.toLowerCase()}`}
+                  ticked={view === value}
+                  icon={<Icon size={19} color={button.ink} />}
+                  onPress={() => setView(value)}
+                />
+              )),
+            },
+            { title: 'Delete', actions: [<ActionButton key="remove" label="Remove all downloads" icon={<Trash2 size={19} color={colors.danger} />} onPress={removeAll} />] },
           ]}
         />
       ) : null,
