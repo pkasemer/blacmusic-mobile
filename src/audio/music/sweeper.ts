@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { createAudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
-import { API_URL, reachable } from '@/api/blac/config';
+import { API_URL, PLATFORM_HEADERS, reachable } from '@/api/blac/config';
 import { useSweeperStore } from '@/store/sweeperStore';
 import { inTurn, readSweeperConfig, SWEEPER_OFF, type SweeperConfig } from './sweeperRules';
 
@@ -43,7 +43,7 @@ async function keepFiles({ sweepers }: SweeperConfig) {
 
 async function ask() {
   try {
-    const answer = await fetch(`${API_URL}/v1/sweeper`);
+    const answer = await fetch(`${API_URL}/v1/sweeper`, { headers: PLATFORM_HEADERS });
     useSweeperStore.getState().setConfig(answer.ok ? readSweeperConfig(await answer.json()) : SWEEPER_OFF);
   } catch {
     // No connection: what the server said last still holds.

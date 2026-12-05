@@ -31,6 +31,9 @@ function resolveApiUrl(): string | null {
 
 export const API_URL = resolveApiUrl();
 
+/** Tells the server which kind of phone is asking, so it knows what an account was made on. It never guesses. */
+export const PLATFORM_HEADERS: Record<string, string> = Platform.OS === 'ios' || Platform.OS === 'android' ? { 'X-Blac-Platform': Platform.OS } : {};
+
 /** True when the app talks to the real backend (and so needs the user to sign in). */
 export const USES_BACKEND = API_URL !== null;
 

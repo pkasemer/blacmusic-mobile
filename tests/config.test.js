@@ -26,3 +26,15 @@ test('development without settings uses this computer, and settings are obeyed',
   assert.deepStrictEqual(configWith({ dev: false, url: 'https://x.test', code: 'false' }), ['https://x.test', false]);
   assert.deepStrictEqual(configWith({ dev: false, url: 'mock' }), [null, false]);
 });
+
+test('requests say whether the phone is an iPhone or Android, and nothing else', () => {
+  const headersOn = (OS) => {
+    global.__DEV__ = false;
+    const config = makeLoader({ 'react-native': { Platform: { OS } }, 'expo-constants': { expoConfig: {} } })('api/blac/config');
+    delete global.__DEV__;
+    return config.PLATFORM_HEADERS;
+  };
+  assert.deepStrictEqual(headersOn('ios'), { 'X-Blac-Platform': 'ios' });
+  assert.deepStrictEqual(headersOn('android'), { 'X-Blac-Platform': 'android' });
+  assert.deepStrictEqual(headersOn('web'), {});
+});

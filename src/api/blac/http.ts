@@ -1,6 +1,6 @@
 import { endForRefusal } from '@/auth/sessionRules';
 import { useAuthStore } from '@/store/authStore';
-import { API_URL } from './config';
+import { API_URL, PLATFORM_HEADERS } from './config';
 
 /** A failed call to the backend, with the backend's own error code and message. */
 export class ApiError extends Error {
@@ -64,6 +64,7 @@ async function send(path: string, options: RequestOptions, token: string | null)
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
+        ...PLATFORM_HEADERS,
         ...options.headers,
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
