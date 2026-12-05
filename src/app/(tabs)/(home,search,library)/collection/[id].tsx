@@ -11,7 +11,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMyPlaylists } from '@/api/blac/queries';
 import { playQueue } from '@/audio/music/musicEngine';
 import { formatBytes } from '@/cache/imageCache';
-import { Chip } from '@/components/Chip';
 import { ActionButton, DetailActions, useSecondaryButton } from '@/components/DetailActions';
 import { DetailHero, HeroCover, HeroMeta, HeroTitle, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
 import { countOf, isSection, SECTION_TITLES, useSaved, type LibrarySection } from '@/components/libraryLists';
@@ -79,6 +78,7 @@ interface PageProps<T> {
 /** The layout the four pages share. */
 function CollectionPage<T>({ section, detail, covers, actions, data, keyOf, render, total, query, onQuery, empty, children }: PageProps<T>) {
   const { colors } = useTheme();
+  const button = useSecondaryButton();
   const insets = useSafeAreaInsets();
   const { scrollY, onScroll } = useHeroScroll();
   const cover = useHeroCoverSize(240);
@@ -94,13 +94,14 @@ function CollectionPage<T>({ section, detail, covers, actions, data, keyOf, rend
       </DetailHero>
       {actions}
       {total > SEARCH_FROM ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, paddingHorizontal: 14, height: 44, borderRadius: 12, backgroundColor: colors.surfaceAlt }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, paddingHorizontal: 14, height: 48, borderRadius: 12, borderCurve: 'continuous', borderWidth: 1, borderColor: button.border }}>
           <Search size={17} color={colors.textSecondary} />
           <TextInput
             value={query}
             onChangeText={onQuery}
             placeholder={`Search ${title.toLowerCase()}`}
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.textSecondary}
+            selectionColor={colors.accent}
             autoCorrect={false}
             returnKeyType="search"
             accessibilityLabel={`Search ${title}`}
@@ -311,6 +312,54 @@ function DownloadRow({ entry, onPlay, onMore }: { entry: DownloadItem; onPlay: (
   );
 }
 
+type DownloadView = 'songs' | 'artists' | 'releases';
+const VIEWS: { value: DownloadView; label: string }[] = [
+  { value: 'songs', label: 'Songs' },
+  { value: 'artists', label: 'Artists' },
+  { value: 'releases', label: 'Albums & singles' },
+];
+
+function Views({ view, onChange }: { view: DownloadView; onChange: (view: DownloadView) => void }) {
+  const { colors } = useTheme();
+  const button = useSecondaryButton();
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20 }} accessibilityRole="tablist">
+      {VIEWS.map(({ value, label }) => {
+        const chosen = view === value;
+        return (
+          <Pressable
+            key={value}
+            onPress={() => {
+              haptics.select();
+              onChange(value);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: chosen }}
+            style={({ pressed }) => ({
+              // The longest name gets the most room.
+              flexGrow: value === 'releases' ? 1.6 : 1,
+              flexBasis: 0,
+              height: 40,
+              borderRadius: 12,
+              borderCurve: 'continuous',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderWidth: 1,
+              borderColor: chosen ? colors.primary : button.border,
+              backgroundColor: chosen ? colors.primary : 'transparent',
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14, color: chosen ? colors.onPrimary : button.ink }}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function Downloads() {
   const button = useSecondaryButton();
   const downloads = useDownloadStore((s) => s.items);
@@ -318,7 +367,7 @@ function Downloads() {
   const done = useMemo(() => entries.filter((d) => d.state === 'done'), [entries]);
   const playable = useMemo(() => done.map((d) => d.item), [done]);
   const bytes = done.reduce((sum, d) => sum + (d.sizeBytes ?? 0), 0);
-  const [view, setView] = useState<'songs' | 'artists' | 'releases'>('songs');
+  const [view, setView] = useState<DownloadView>('songs');
   const ready = useOfflineItems();
   const groups = useMemo(() => (view === 'artists' ? groupByArtist(ready) : view === 'releases' ? groupByRelease(ready) : []), [view, ready]);
   const [query, setQuery] = useState('');
@@ -344,15 +393,9 @@ function Downloads() {
     actions: (
       <View style={{ gap: 16 }}>
         {entries.length > 0 ? (
-          <DetailActions items={playable} source={{ type: 'downloads' }} actions={[<ActionButton key="remove" label="Remove all" hint="Remove all downloads" icon={<Trash2 size={18} color={button.ink} />} onPress={removeAll} />]} />
+          <DetailActions wide items={playable} source={{ type: 'downloads' }} actions={[<ActionButton key="remove" label="Remove all" hint="Remove all downloads" icon={<Trash2 size={18} color={button.ink} />} onPress={removeAll} />]} />
         ) : null}
-        {entries.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20 }}>
-            <Chip label="Songs" selected={view === 'songs'} onPress={() => setView('songs')} />
-            <Chip label="Artists" selected={view === 'artists'} onPress={() => setView('artists')} />
-            <Chip label="Albums & singles" selected={view === 'releases'} onPress={() => setView('releases')} />
-          </View>
-        ) : null}
+        {entries.length > 0 ? <Views view={view} onChange={setView} /> : null}
       </View>
     ),
   };

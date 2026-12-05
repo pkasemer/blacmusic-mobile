@@ -201,6 +201,7 @@ export function DetailActions({
       {more.length > 0 ? (
         <MainButton
           label="More"
+          iconOnly={wide}
           icon={<Ellipsis size={20} color={button.ink} />}
           onPress={() => {
             haptics.select();
