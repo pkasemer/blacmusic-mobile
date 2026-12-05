@@ -4,7 +4,7 @@ import { backButtonOptions } from '@/theme/backButton';
 import { HEADER_TITLE_STYLE } from '@/theme/fonts';
 
 /** Pages that open on top of a tab's own screen. They live inside the tab, so the tab bar and mini player stay. */
-const DETAIL_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'podcast/[id]', 'playlist/[id]', 'more/[list]', 'mix/[id]', 'discography/[id]'];
+const DETAIL_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'podcast/[id]', 'playlist/[id]', 'more/[list]', 'mix/[id]', 'discography/[id]', 'collection/[id]'];
 
 /** What each screen is called, including in the list shown when the back button is held down. */
 const TITLES: Record<string, string> = {
@@ -18,11 +18,15 @@ const TITLES: Record<string, string> = {
   'playlist/[id]': 'Playlist',
   'mix/[id]': 'Mix',
   'discography/[id]': 'Discography',
+  'collection/[id]': 'Library',
 };
-const ARTWORK_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'playlist/[id]', 'mix/[id]'];
+const ARTWORK_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'playlist/[id]', 'mix/[id]', 'collection/[id]'];
 
 /** Two "More" pages are the same only if they list the same thing for the same artist, album or group. */
 const moreListId = (_name: string, params: Record<string, unknown>) => `more/${String(params.list)}/${String(params.ref ?? '')}`;
+
+/** The Library's lists share one page file, each a page of its own. */
+const collectionId = (_name: string, params: Record<string, unknown>) => `collection/${String(params.id)}`;
 
 /**
  * One navigation stack per tab (Home, Search, Library). The artist, album, track and podcast pages are shared:
@@ -61,7 +65,7 @@ export default function TabStackLayout({ segment }: { segment?: string }) {
       <Stack.Screen name={main} />
       {/* One copy of each page: opening one that is already open brings it forward instead of stacking another. */}
       {DETAIL_PAGES.map((name) => (
-        <Stack.Screen key={name} name={name} dangerouslySingular={name === 'more/[list]' ? moreListId : true} />
+        <Stack.Screen key={name} name={name} dangerouslySingular={name === 'more/[list]' ? moreListId : name === 'collection/[id]' ? collectionId : true} />
       ))}
     </Stack>
   );

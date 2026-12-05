@@ -129,7 +129,10 @@ export function DetailActions({
   currentId,
   shuffle = true,
   actions = [],
+  direct,
 }: {
+  /** With a single action of its own, shows it in the third place instead of behind "More". */
+  direct?: boolean;
   /** What Play plays, in order. With nothing to play there is no Play button. */
   items: Playable[];
   source: PlaybackSource;
@@ -150,8 +153,9 @@ export function DetailActions({
   const loading = isThis && buffering;
   const pausable = isThis && playing;
   const own = actions.filter((a): a is ReactElement => !!a);
-  const second = canShuffle ? null : own[0];
-  const more = canShuffle ? own : own.slice(1);
+  const alone = !!direct && canShuffle && own.length === 1;
+  const second = alone || !canShuffle ? own[0] : null;
+  const more = alone ? [] : canShuffle ? own : own.slice(1);
 
   return (
     // The top of the page already leaves room below its text, so the buttons sit close under it.

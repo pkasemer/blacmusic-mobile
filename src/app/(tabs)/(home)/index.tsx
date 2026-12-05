@@ -21,7 +21,7 @@ import { TabScreen } from '@/components/TabScreen';
 import { Text } from '@/components/Text';
 import type { Playable, Track } from '@/domain/types';
 import { useHistoryStore } from '@/store/historyStore';
-import { useLibraryStore, type LibrarySection } from '@/store/libraryStore';
+import { collectionPage, type LibrarySection } from '@/components/libraryLists';
 import { useMusicStore } from '@/store/musicStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useResumeStore } from '@/store/resumeStore';
@@ -138,7 +138,7 @@ export default function HomeScreen() {
     return undefined;
   }, [playerLoaded, resumeTrack, resumePosition, resumeDuration, recentTracks, starter, yourSoundId, newReleases.data, router]);
 
-  // Quick-access tiles: "Made for you", likes, recently played and your playlists (those three open in the Library), then
+  // Quick-access tiles: "Made for you", likes, recently played and your playlists (those three open their pages), then
   // your newest playlist and what you played last. A newcomer with none of that gets the featured playlists and albums too, so the top of Home is full.
   const tiles = useMemo<HomeTile[]>(() => {
     const libraryTile = (section: LibrarySection, title: string, icon: React.ReactNode): HomeTile => ({
@@ -146,8 +146,7 @@ export default function HomeScreen() {
       title,
       art: <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>{icon}</View>,
       onPress: () => {
-        useLibraryStore.getState().show(section);
-        router.navigate('/library');
+        router.push(collectionPage(section));
       },
     });
     const list: HomeTile[] = [

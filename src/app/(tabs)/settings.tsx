@@ -35,7 +35,7 @@ import { useArtistStore } from '@/store/artistStore';
 import { refreshArtist } from '@/studio/refreshArtist';
 import { useAuthStore } from '@/store/authStore';
 import { useDownloadStore } from '@/store/downloadStore';
-import { useLibraryStore } from '@/store/libraryStore';
+import { collectionPage } from '@/components/libraryLists';
 import { useHistoryStore } from '@/store/historyStore';
 import { useSettingsStore, type ThemeMode } from '@/store/settingsStore';
 import { SLEEP_PRESETS, useSleepStore } from '@/store/sleepStore';
@@ -440,8 +440,9 @@ function StorageGroup() {
         chevron
         onPress={() => {
           haptics.select();
-          useLibraryStore.getState().show('downloads');
+          // The Library tab first: the page lives in its stack.
           router.navigate('/library');
+          router.push(collectionPage('downloads'));
         }}
       />
       <SettingsRow

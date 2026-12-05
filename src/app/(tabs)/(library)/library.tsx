@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useIsFocused, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowDownToLine, Heart, History, ListMusic, Play, Plus, type LucideIcon } from 'lucide-react-native';
 import { useMyPlaylists } from '@/api/blac/queries';
 import { playQueue } from '@/audio/music/musicEngine';
 import { Artwork } from '@/components/Artwork';
 import { GradientCard, GradientSurface } from '@/components/GradientCard';
-import { countOf, LibrarySheet, useSaved } from '@/components/LibrarySheet';
+import { collectionPage, countOf, useSaved, type LibrarySection } from '@/components/libraryLists';
 import { PlaylistFormSheet } from '@/components/PlaylistForm';
 import { TabScreen } from '@/components/TabScreen';
 import { Text } from '@/components/Text';
@@ -15,7 +15,6 @@ import type { Playable } from '@/domain/types';
 import { useDownloadStore } from '@/store/downloadStore';
 import { useFavouritesStore } from '@/store/favouritesStore';
 import { useHistoryStore } from '@/store/historyStore';
-import { useLibraryStore, type LibrarySection } from '@/store/libraryStore';
 import { refreshMusic, usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
@@ -98,15 +97,10 @@ function SongsCard({
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const focused = useIsFocused();
   const refreshControl = usePullToRefresh(refreshMusic);
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const myPlaylists = useMyPlaylists();
-  const section = useLibraryStore((s) => s.section);
-  const open = useLibraryStore((s) => s.open);
-  const show = useLibraryStore((s) => s.show);
-  const close = useLibraryStore((s) => s.close);
   const favouriteIds = useFavouritesStore((s) => s.ids);
   const favourites = useSaved(favouriteIds).items;
   // Recently played is saved as ids, newest first.
@@ -118,7 +112,7 @@ export default function LibraryScreen() {
 
   const pick = (next: LibrarySection) => {
     haptics.select();
-    show(next);
+    router.push(collectionPage(next));
   };
 
   return (
@@ -180,8 +174,6 @@ export default function LibraryScreen() {
           </View>
         </View>
       </ScrollView>
-      {/* Only over the Library itself: Home and Settings ask for a list while they are still in front. */}
-      <LibrarySheet section={section} visible={open && focused} onClose={close} />
       <PlaylistFormSheet
         visible={creating}
         onClose={() => setCreating(false)}

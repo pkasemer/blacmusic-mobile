@@ -1,5 +1,5 @@
-/** The download button beside Play and Shuffle on the likes: saves them all, and from then on each new like. */
-import { ActivityIndicator, Pressable } from 'react-native';
+/** The download button beside Play and Shuffle on the likes page: saves them all, and from then on each new like. */
+import { ActivityIndicator } from 'react-native';
 import { CircleCheck, Download } from 'lucide-react-native';
 import type { Playable } from '@/domain/types';
 import { cancelDownload, downloadBlockReason, downloadItem } from '@/offline/downloads';
@@ -8,12 +8,12 @@ import { useAuthStore } from '@/store/authStore';
 import { useDownloadStore } from '@/store/downloadStore';
 import { useLikesDownloadStore } from '@/store/likesDownloadStore';
 import { showToast } from '@/store/toastStore';
-import { useTheme } from '@/theme';
 import { Alert } from '@/utils/alert';
 import { haptics } from '@/utils/haptics';
+import { ActionButton, useSecondaryButton } from './DetailActions';
 
 export function LikesDownloadButton({ items }: { items: Playable[] }) {
-  const { colors } = useTheme();
+  const button = useSecondaryButton();
   const owner = likesOwner(useAuthStore((s) => s.user?.id));
   const on = useLikesDownloadStore((s) => s.on && s.ownerId === owner);
   const downloads = useDownloadStore((s) => s.items);
@@ -49,29 +49,20 @@ export function LikesDownloadButton({ items }: { items: Playable[] }) {
   };
 
   return (
-    <Pressable
+    <ActionButton
+      label={busy ? 'Saving…' : allSaved ? 'Downloaded' : 'Download'}
+      hint={on ? 'Likes download automatically. Change' : 'Download all likes, and new ones from now on'}
+      active={on}
       onPress={on ? manage : turnOn}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      accessibilityLabel={on ? 'Likes download automatically. Change' : 'Download all likes, and new ones from now on'}
-      style={({ pressed }) => ({
-        width: 50,
-        height: 50,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 14,
-        borderCurve: 'continuous',
-        backgroundColor: on ? colors.primarySoft : colors.surfaceAlt,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      {busy ? (
-        <ActivityIndicator size="small" color={colors.accent} />
-      ) : allSaved ? (
-        <CircleCheck size={20} color={colors.accent} />
-      ) : (
-        <Download size={19} color={on ? colors.accent : colors.text} />
-      )}
-    </Pressable>
+      icon={
+        busy ? (
+          <ActivityIndicator size="small" color={button.accent} />
+        ) : allSaved ? (
+          <CircleCheck size={18} color={button.accent} />
+        ) : (
+          <Download size={17} color={on ? button.accent : button.ink} />
+        )
+      }
+    />
   );
 }
