@@ -58,20 +58,12 @@ const SOFT_FILL = 'rgba(255,255,255,0.18)';
 
 type Panel = 'cover' | 'lyrics' | 'queue';
 
-/**
- * A button at the end of a control row is wider than its icon. It is pulled out by that spare space (and the little the
- * icon's own shape leaves), so what is seen starts and ends where the progress bar does.
- */
-const EDGE = 17;
-const atEdge = (edge?: 'left' | 'right') => ({ marginLeft: edge === 'left' ? -EDGE : 0, marginRight: edge === 'right' ? -EDGE : 0 });
-
 /** A plain icon button for the bottom row and the queue pills: no background unless it is switched on. */
 function BarButton({
   label,
   onPress,
   active,
   disabled,
-  edge,
   ink,
   children,
 }: {
@@ -79,7 +71,6 @@ function BarButton({
   onPress: () => void;
   active?: boolean;
   disabled?: boolean;
-  edge?: 'left' | 'right';
   ink: Ink;
   children: React.ReactNode;
 }) {
@@ -99,7 +90,6 @@ function BarButton({
         justifyContent: 'center',
         backgroundColor: active ? ink.primary : 'transparent',
         opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
-        ...atEdge(edge),
       })}
     >
       {children}
@@ -499,8 +489,8 @@ export function MusicFullPlayer() {
             </View>
 
             {/* Lyrics on the left, then shuffle and repeat, the queue on the right */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <BarButton edge="left" label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={sweeping || !hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
+              <BarButton label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={sweeping || !hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
                 <MessageSquareQuote size={22} color={panel === 'lyrics' ? CANVAS : ink.primary} />
               </BarButton>
               <ModeButton label={shuffle ? 'Shuffle on' : 'Shuffle off'} on={shuffle} disabled={sweeping} onPress={toggleShuffle} ink={ink}>
@@ -509,7 +499,7 @@ export function MusicFullPlayer() {
               <ModeButton label={repeat === 'off' ? 'Repeat off' : repeat === 'all' ? 'Repeat all' : 'Repeat one'} on={repeat !== 'off'} disabled={sweeping} onPress={cycleRepeat} ink={ink}>
                 <RepeatIcon size={21} color={ink.primary} />
               </ModeButton>
-              <BarButton edge="right" label={panel === 'queue' ? 'Hide queue' : 'Show queue'} active={panel === 'queue'} disabled={sweeping} onPress={() => toggle('queue')} ink={ink}>
+              <BarButton label={panel === 'queue' ? 'Hide queue' : 'Show queue'} active={panel === 'queue'} disabled={sweeping} onPress={() => toggle('queue')} ink={ink}>
                 <ListMusic size={22} color={panel === 'queue' ? CANVAS : ink.primary} />
               </BarButton>
             </View>
