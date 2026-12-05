@@ -158,31 +158,6 @@ export default function ArtistScreen() {
           ]}
         />
 
-        {/* The whole catalogue: to listen to as a radio, or to look through by date */}
-        <MenuGroup>
-          <MenuRow
-            icon={tuning ? <ActivityIndicator size="small" color={colors.accent} /> : <Radio size={20} color={colors.accent} />}
-            label="Artist radio"
-            value={tuning ? 'Tuning in…' : 'Everything, shuffled'}
-            disabled={tuning}
-            onPress={() => {
-              haptics.select();
-              setTuning(true);
-              void startArtistRadio(data).finally(() => setTuning(false));
-            }}
-          />
-          <MenuRow
-            icon={<Disc3 size={20} color={colors.text} />}
-            label="Discography"
-            value={data.releaseCount !== undefined ? `${data.releaseCount} ${data.releaseCount === 1 ? 'release' : 'releases'}` : undefined}
-            opens
-            onPress={() => {
-              haptics.select();
-              router.push({ pathname: '/discography/[id]', params: { id: data.id } });
-            }}
-          />
-        </MenuGroup>
-
         {tracks.length > 0 ? (
           <View style={{ gap: 8 }}>
             <Text variant="title" style={{ paddingHorizontal: 20 }}>
@@ -207,6 +182,31 @@ export default function ArtistScreen() {
 
         {albums.isLoading ? <LoadingShelf /> : null}
         <LatestRelease albums={albums.data} />
+
+        {/* The whole catalogue: to listen to as a radio, or to look through by date */}
+        <MenuGroup>
+          <MenuRow
+            icon={tuning ? <ActivityIndicator size="small" color={colors.accent} /> : <Radio size={20} color={colors.accent} />}
+            label="Artist radio"
+            value={tuning ? 'Tuning in…' : 'Everything, shuffled'}
+            disabled={tuning}
+            onPress={() => {
+              haptics.select();
+              setTuning(true);
+              void startArtistRadio(data).finally(() => setTuning(false));
+            }}
+          />
+          <MenuRow
+            icon={<Disc3 size={20} color={colors.text} />}
+            label="Discography"
+            value={data.releaseCount !== undefined ? `${data.releaseCount} ${data.releaseCount === 1 ? 'release' : 'releases'}` : undefined}
+            opens
+            onPress={() => {
+              haptics.select();
+              router.push({ pathname: '/discography/[id]', params: { id: data.id } });
+            }}
+          />
+        </MenuGroup>
 
         <AlbumShelf title="Popular releases" albums={byPopularity(albums.data, tracks)} more={{ list: 'artist-releases', ref: data.id }} />
 
