@@ -50,7 +50,7 @@ export function LikesDownloadButton({ items }: { items: Playable[] }) {
 
   return (
     <ActionButton
-      label={busy ? 'Saving…' : allSaved ? 'Downloaded' : 'Download'}
+      label={busy ? 'Saving…' : allSaved ? 'Saved' : 'Save'}
       hint={on ? 'Likes download automatically. Change' : 'Download all likes, and new ones from now on'}
       active={on}
       onPress={on ? manage : turnOn}

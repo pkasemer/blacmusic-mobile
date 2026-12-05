@@ -163,9 +163,8 @@ function Songs({ section }: { section: 'favourites' | 'recent' }) {
           <DetailActions
             items={items}
             source={{ type: section }}
-            // On the likes, downloading them is a button of its own beside Play and Shuffle, which are icons there.
+            // On the likes, saving them is a button of its own beside Play and Shuffle: three of one size.
             direct
-            wide={section === 'favourites'}
             actions={section === 'favourites' ? [<LikesDownloadButton key="download" items={items} />] : []}
           />
         ) : null
