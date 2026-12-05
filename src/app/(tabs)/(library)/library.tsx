@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowDownToLine, Heart, History, ListMusic, Plus, type LucideIcon } from 'lucide-react-native';
+import { ArrowDownToLine, ChevronRight, Heart, History, ListMusic, Plus, type LucideIcon } from 'lucide-react-native';
 import { useMyPlaylists } from '@/api/blac/queries';
 import { Artwork } from '@/components/Artwork';
-import { GradientSurface } from '@/components/GradientCard';
+import { FavouriteArtistsGrid } from '@/components/FavouriteArtistsGrid';
 import { collectionPage, countOf, useSaved, type LibrarySection } from '@/components/libraryLists';
 import { PlaylistFormSheet } from '@/components/PlaylistForm';
 import { TabScreen } from '@/components/TabScreen';
@@ -18,22 +18,27 @@ import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { topInset } from '@/utils/platform';
 
-/** The width of a card's stack of three covers. */
+/** The width of a row's stack of three covers. */
 const STACK = 62 + 2 * 26;
 
-/** What a card's little stack of pictures is made of. */
+/** What a row's little stack of pictures is made of. */
 interface Cover {
   id: string;
   artworkUrl: string | null;
 }
 
-/** A wide card for one of the lists: its first covers stacked, its name and how many it holds. */
-function ListCard({ title, Icon, covers: all, detail, onPress }: { title: string; /** Shown while there are no covers. */ Icon: LucideIcon; covers: Cover[]; detail: string; onPress: () => void }) {
+/** A row for one of the lists, with no card around it: its first covers stacked, its name and how many it holds. */
+function ListRow({ title, Icon, covers: all, detail, onPress }: { title: string; /** Shown while there are no covers. */ Icon: LucideIcon; covers: Cover[]; detail: string; onPress: () => void }) {
   const { colors } = useTheme();
   const covers = all.slice(0, 3);
   return (
-    <GradientSurface onPress={onPress} label={`${title}, ${detail}`} style={{ height: 88, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 }}>
-      {/* The same room on every card, so their names line up */}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${detail}`}
+      style={({ pressed }) => ({ height: 88, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}
+    >
+      {/* The same room on every row, so their names line up */}
       <View style={{ width: STACK, height: 72, justifyContent: 'center' }}>
         {covers.length > 0 ? (
           covers.map((t, i) => (
@@ -69,8 +74,15 @@ function ListCard({ title, Icon, covers: all, detail, onPress }: { title: string
           {detail}
         </Text>
       </View>
-    </GradientSurface>
+      <ChevronRight size={20} color={colors.textTertiary} />
+    </Pressable>
   );
+}
+
+/** The line between two rows, from where the covers start to the edge of the text. */
+function Separation() {
+  const { colors } = useTheme();
+  return <View style={{ height: StyleSheet.hairlineWidth, marginHorizontal: 20, backgroundColor: colors.borderStrong }} />;
 }
 
 export default function LibraryScreen() {
@@ -126,18 +138,22 @@ export default function LibraryScreen() {
           </Pressable>
         </View>
 
-        <View style={{ gap: 10, paddingHorizontal: 16 }}>
-          <ListCard title="Likes" Icon={Heart} covers={favourites} detail={countOf(favouriteIds.length, favourites)} onPress={() => pick('favourites')} />
-          <ListCard title="Recently played" Icon={History} covers={recent} detail={countOf(recentIds.length, recent)} onPress={() => pick('recent')} />
-          <ListCard
+        <View>
+          <ListRow title="Likes" Icon={Heart} covers={favourites} detail={countOf(favouriteIds.length, favourites)} onPress={() => pick('favourites')} />
+          <Separation />
+          <ListRow title="Recently played" Icon={History} covers={recent} detail={countOf(recentIds.length, recent)} onPress={() => pick('recent')} />
+          <Separation />
+          <ListRow
             title="Playlists"
             Icon={ListMusic}
             covers={(myPlaylists.data ?? []).map((p) => ({ id: p.id, artworkUrl: p.artworkUrl ?? p.artworkUrls[0] ?? null }))}
             detail={`${playlistCount} ${playlistCount === 1 ? 'playlist' : 'playlists'}`}
             onPress={() => pick('playlists')}
           />
-          <ListCard title="Downloads" Icon={ArrowDownToLine} covers={saved} detail={`${saved.length} saved`} onPress={() => pick('downloads')} />
+          <Separation />
+          <ListRow title="Downloads" Icon={ArrowDownToLine} covers={saved} detail={`${saved.length} saved`} onPress={() => pick('downloads')} />
         </View>
+        <FavouriteArtistsGrid />
       </ScrollView>
       <PlaylistFormSheet
         visible={creating}
