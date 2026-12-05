@@ -18,6 +18,15 @@ export function endForRefusal(status: number, code: string | undefined): Session
 }
 
 /**
+ * The link the server sends with `account_banned`, to a page saying why and taking a request to look again. Only a
+ * secure web link is ever opened.
+ */
+export function appealUrlOf(details: unknown): string | null {
+  const url = (details as { appealUrl?: unknown } | null | undefined)?.appealUrl;
+  return typeof url === 'string' && /^https:\/\/[^\s]+$/.test(url) ? url : null;
+}
+
+/**
  * Downloads stay on the phone when the session ended without being asked to. They are kept for that account alone:
  * anyone else signing in has them removed.
  */

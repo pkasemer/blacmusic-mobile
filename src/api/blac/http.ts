@@ -1,6 +1,7 @@
+import { announceBan } from '@/auth/ban';
 import { endForRefusal } from '@/auth/sessionRules';
 import { useAuthStore } from '@/store/authStore';
-import { Alert } from '@/utils/alert';
+import { useBanStore } from '@/store/banStore';
 import { API_URL, PLATFORM_HEADERS } from './config';
 
 /** A failed call to the backend, with the backend's own error code and message. */
@@ -106,11 +107,14 @@ async function toApiError(response: Response): Promise<ApiError> {
 
 // ---- A banned account ------------------------------------------------------------------------------
 
-/** The team has banned the account: signed out at once, downloads and all, and told why. */
-function endBanned() {
+/** The team has banned the account: signed out at once, downloads and all, and told where to read why. */
+function endBanned(refusal: ApiError) {
   useAuthStore.getState().clear('user');
-  Alert.alert('Account suspended', 'Your account has been suspended, so you have been signed out and your downloads removed from this phone.');
+  announceBan(refusal.details, true);
 }
+
+/** The ways of signing in, any of which may be refused to a banned account. */
+const SIGN_IN = /^\/v1\/auth\/(register|login|apple|google)/;
 
 let confirming: Promise<void> | null = null;
 
@@ -124,7 +128,7 @@ function confirmBan(token: string | null): Promise<void> {
     const response = await send('/v1/me', {}, token);
     if (response.ok) return;
     const refusal = await toApiError(response);
-    if (endForRefusal(refusal.status, refusal.code) === 'user' && useAuthStore.getState().refreshToken === session) endBanned();
+    if (endForRefusal(refusal.status, refusal.code) === 'user' && useAuthStore.getState().refreshToken === session) endBanned(refusal);
   })()
     // No answer: nobody is signed out on a guess. The next refused call asks again.
     .catch(() => {})
@@ -167,7 +171,7 @@ function refreshAccessToken(): Promise<string | null> {
       const end = endForRefusal(refusal.status, refusal.code);
       // A refused renewal that says "banned" can only mean the account.
       if (end && stillThis()) {
-        if (end === 'user') endBanned();
+        if (end === 'user') endBanned(refusal);
         else clear(end);
       }
       return null;
@@ -213,9 +217,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const error = await toApiError(response);
     if (auth && endForRefusal(error.status, error.code) === 'user' && useAuthStore.getState().refreshToken) {
       // Asking for the account itself is the question already answered.
-      if (path.split('?')[0] === '/v1/me') endBanned();
+      if (path.split('?')[0] === '/v1/me') endBanned(error);
       else await confirmBan(token);
     }
+    if (!auth && endForRefusal(error.status, error.code) === 'user' && SIGN_IN.test(path)) announceBan(error.details, false);
     errorListener?.(error, path);
     throw error;
   }
@@ -226,6 +231,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
 /** Stores the tokens from a register or login response. */
 export function saveSession(data: TokenResponse & { user?: import('@/store/authStore').AuthUser }) {
+  // Whoever gets in is not suspended: the notice about an earlier try goes.
+  useBanStore.getState().clear();
   useAuthStore.getState().setSession({
     user: data.user,
     accessToken: data.accessToken,

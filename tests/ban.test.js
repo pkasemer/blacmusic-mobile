@@ -4,7 +4,7 @@ const makeLoader = require('./load');
 
 /** The request function with a signed-in listener, answering each path with what `answers` gives it. */
 function app(answers) {
-  const seen = { ended: [], alerts: [], asked: [] };
+  const seen = { ended: [], alerts: [], asked: [], links: [], opened: [] };
   const auth = {
     accessToken: 'a',
     accessExpiresAt: Date.now() + 60 * 60 * 1000,
@@ -18,12 +18,21 @@ function app(answers) {
   global.fetch = async (url) => {
     const path = url.replace('https://x.test', '');
     seen.asked.push(path);
-    const [status, code] = answers[path] ?? [200];
-    return { ok: status < 300, status, json: async () => ({ error: { code, message: code } }), text: async () => '{}' };
+    const [status, code, details] = answers[path] ?? [200];
+    return { ok: status < 300, status, json: async () => ({ error: { code, message: code, details } }), text: async () => '{}' };
   };
   const load = makeLoader({
     '@/store/authStore': { useAuthStore: { getState: () => auth } },
-    '@/utils/alert': { Alert: { alert: (title) => seen.alerts.push(title) } },
+    '@/utils/alert': {
+      Alert: {
+        alert: (title, _message, buttons) => {
+          seen.alerts.push(title);
+          buttons?.[1]?.onPress?.();
+        },
+      },
+    },
+    '@/store/banStore': { useBanStore: { getState: () => ({ show: (url) => seen.links.push(url), clear() {} }) } },
+    'expo-web-browser': { openBrowserAsync: async (url) => seen.opened.push(url) },
     '@/api/blac/config': { API_URL: 'https://x.test', PLATFORM_HEADERS: {} },
   });
   return { http: load('api/blac/http'), auth, seen };
@@ -59,8 +68,22 @@ test('a refused renewal that says banned signs out and says so', async () => {
   assert.deepStrictEqual(seen.alerts, ['Account suspended']);
 });
 
-test('signing in to a banned account only reports it', async () => {
+test('signing in to a banned account says so without signing anything out', async () => {
   const { http, seen } = app({ '/v1/auth/login': banned });
   await assert.rejects(http.apiRequest('/v1/auth/login', { method: 'POST', auth: false, body: {} }));
   assert.deepStrictEqual(seen.ended, []);
+});
+
+test('the link the server sends is kept and offered, and only a secure one', async () => {
+  const url = 'https://x.test/appeal/abc';
+  const withLink = app({ '/v1/me': [403, 'account_banned', { appealUrl: url }] });
+  await assert.rejects(withLink.http.apiRequest('/v1/me'));
+  assert.deepStrictEqual(withLink.seen.links, [url]);
+  assert.deepStrictEqual(withLink.seen.opened, [url]);
+
+  const odd = app({ '/v1/auth/login': [403, 'account_banned', { appealUrl: 'javascript:alert(1)' }] });
+  await assert.rejects(odd.http.apiRequest('/v1/auth/login', { method: 'POST', auth: false, body: {} }));
+  assert.deepStrictEqual(odd.seen.links, [null]);
+  // With no link of its own, the website.
+  assert.deepStrictEqual(odd.seen.opened, ['https://x.test']);
 });

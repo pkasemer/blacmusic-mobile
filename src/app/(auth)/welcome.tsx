@@ -3,9 +3,11 @@ import { Image, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { appealLabel, openAppeal } from '@/auth/ban';
 import { AuthSheet, type AuthMode } from '@/components/AuthSheet';
 import { BrandBackdrop } from '@/components/BrandBackdrop';
 import { Text } from '@/components/Text';
+import { useBanStore } from '@/store/banStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { radius } from '@/theme';
 import { haptics } from '@/utils/haptics';
@@ -16,6 +18,8 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const [sheet, setSheet] = useState<AuthMode | null>(null);
   const [lastMode, setLastMode] = useState<AuthMode>('signin');
+  // Stays here after the alert has gone, until it is put away or someone signs in.
+  const ban = useBanStore((s) => s.notice);
   const open = (mode: AuthMode) => {
     setLastMode(mode);
     setSheet(mode);
@@ -42,6 +46,27 @@ export default function WelcomeScreen() {
               </Text>
             </Animated.View>
           </View>
+
+          {ban ? (
+            <View style={{ gap: 8, padding: 16, marginBottom: 14, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' }}>
+              <Text variant="bodyStrong">Account suspended</Text>
+              <Text variant="caption" color="textSecondary">
+                {ban.appealUrl ? 'Read why, and ask for it to be looked at again.' : 'To ask about it, send the Blac team a message.'}
+              </Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pressable onPress={() => openAppeal(ban.appealUrl)} hitSlop={10} accessibilityRole="link">
+                  <Text variant="bodyStrong" color="accent">
+                    {appealLabel(ban.appealUrl)}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={() => useBanStore.getState().clear()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss the suspension notice">
+                  <Text variant="caption" color="textSecondary">
+                    Dismiss
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
 
           <Animated.View entering={FadeInDown.delay(260).duration(500)} style={{ gap: 6 }}>
             <Pressable

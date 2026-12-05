@@ -35,6 +35,7 @@ import { REQUIRE_EMAIL_CODE } from '@/api/blac/config';
 import { useSessionSync } from '@/auth/session';
 import { useArtistStore } from '@/store/artistStore';
 import { useAuthStore } from '@/store/authStore';
+import { useBanStore } from '@/store/banStore';
 import { useRequireOnboarding, useSendOnboarding } from '@/onboarding/finish';
 import { useDownloadStore } from '@/store/downloadStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
@@ -54,7 +55,7 @@ import { fontSources, HEADER_TITLE_STYLE } from '@/theme/fonts';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** True once both persisted Zustand stores have been read from AsyncStorage. */
-const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore, useTasteStore, useSweeperStore, useLikesDownloadStore];
+const persistedStores = [useSettingsStore, useHistoryStore, useFavouritesStore, useDownloadStore, useArtistStore, useAuthStore, useOnboardingStore, useListeningStore, useYourSoundStore, useTasteStore, useSweeperStore, useLikesDownloadStore, useBanStore];
 
 function useStoresHydrated() {
   const allHydrated = () => persistedStores.every((store) => store.persist.hasHydrated());
