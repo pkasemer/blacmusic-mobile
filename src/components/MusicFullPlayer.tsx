@@ -424,8 +424,9 @@ export function MusicFullPlayer() {
               <Transport label="Previous" onPress={previousTrack} disabled={sweeping}>
                 <SkipBack size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
-              <Transport label={playing ? 'Pause' : 'Play'} onPress={toggleMusicPlayback}>
-                {buffering && !playing ? (
+              <Transport label={playing || buffering ? 'Pause' : 'Play'} onPress={toggleMusicPlayback}>
+                {/* Asked first, as on the mini player: a song just chosen counts as playing before any of it is heard */}
+                {buffering ? (
                   <LogoSpinner size={52} color={ink.primary} />
                 ) : playing ? (
                   <Pause size={52} color={ink.primary} fill={ink.primary} strokeWidth={0} />
