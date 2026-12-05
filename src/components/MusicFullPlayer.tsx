@@ -97,6 +97,24 @@ function BarButton({
   );
 }
 
+/** Shuffle or repeat beside the transport: just the icon, bright with a dot under it when on. */
+function ModeButton({ label, on, onPress, disabled, ink, children }: { label: string; on: boolean; onPress: () => void; disabled?: boolean; ink: Ink; children: React.ReactNode }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on, disabled: !!disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={10}
+      style={({ pressed }) => ({ width: 52, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.5 : on ? 1 : 0.55 })}
+    >
+      {children}
+      <View style={{ position: 'absolute', bottom: 2, width: 4, height: 4, borderRadius: 2, backgroundColor: on ? ink.primary : 'transparent' }} />
+    </Pressable>
+  );
+}
+
 /** One of the big transport glyphs: previous, play or pause, next. */
 function Transport({ label, onPress, disabled, children }: { label: string; onPress: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
@@ -107,7 +125,7 @@ function Transport({ label, onPress, disabled, children }: { label: string; onPr
       disabled={disabled}
       hitSlop={14}
       style={({ pressed }) => ({
-        width: 76,
+        width: 66,
         height: 76,
         alignItems: 'center',
         justifyContent: 'center',
@@ -451,8 +469,11 @@ export function MusicFullPlayer() {
               <SeekBar slim fillColor={ink.primary} trackColor="rgba(255,255,255,0.2)" loadedColor="rgba(255,255,255,0.3)" />
             )}
 
-            {/* The big three: previous, play or pause, next */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
+            {/* The big three: previous, play or pause, next. Shuffle and repeat at the ends, within easy reach. */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
+              <ModeButton label={shuffle ? 'Shuffle on' : 'Shuffle off'} on={shuffle} disabled={sweeping} onPress={toggleShuffle} ink={ink}>
+                <Shuffle size={21} color={ink.primary} />
+              </ModeButton>
               <Transport label="Previous" onPress={previousTrack} disabled={sweeping}>
                 <SkipBack size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
@@ -468,10 +489,19 @@ export function MusicFullPlayer() {
               <Transport label="Next" onPress={nextTrack} disabled={sweeping || (atEnd && !canFollow)}>
                 <SkipForward size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
               </Transport>
+              <ModeButton
+                label={repeat === 'off' ? 'Repeat off' : repeat === 'all' ? 'Repeat all' : 'Repeat one'}
+                on={repeat !== 'off'}
+                disabled={sweeping}
+                onPress={cycleRepeat}
+                ink={ink}
+              >
+                <RepeatIcon size={21} color={ink.primary} />
+              </ModeButton>
             </View>
 
             {/* Lyrics on the left, then AirPlay (iPhone and iPad) and the sleep timer, the queue on the right */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
               <BarButton label={panel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} active={panel === 'lyrics'} disabled={sweeping || !hasLyricsButton} onPress={() => toggle('lyrics')} ink={ink}>
                 <MessageSquareQuote size={22} color={panel === 'lyrics' ? CANVAS : ink.primary} />
               </BarButton>
