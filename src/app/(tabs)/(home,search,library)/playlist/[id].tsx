@@ -13,7 +13,7 @@ import { DetailSkeleton } from '@/components/DetailSkeleton';
 import { AddSongsSheet } from '@/components/AddSongsSheet';
 import { DownloadAllButton, ShareLinkButton } from '@/components/CollectionActions';
 import { DetailHero, HeroCover, HeroMeta, HeroTitle, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
-import { ActionButton, DetailActions, useSecondaryButton } from '@/components/DetailActions';
+import { ActionButton, DetailActions, useSearchBox, useSecondaryButton } from '@/components/DetailActions';
 import { PlaylistCover } from '@/components/PlaylistCover';
 import { PlaylistFormSheet } from '@/components/PlaylistForm';
 import { ScreenState } from '@/components/ScreenState';
@@ -30,6 +30,7 @@ import { formatTotalLength } from '@/utils/format';
 /** A playlist: cover, name, who made it, play buttons, and its songs. */
 export default function PlaylistScreen() {
   const button = useSecondaryButton();
+  const searchBox = useSearchBox();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -144,17 +145,7 @@ export default function PlaylistScreen() {
             }}
             accessibilityRole="button"
             accessibilityLabel="Search songs to add"
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              marginHorizontal: 20,
-              paddingHorizontal: 14,
-              height: 46,
-              borderRadius: 12,
-              backgroundColor: colors.surfaceAlt,
-              opacity: pressed ? 0.7 : 1,
-            })}
+            style={({ pressed }) => [searchBox, { marginHorizontal: 20, opacity: pressed ? 0.7 : 1 }]}
           >
             <Search size={18} color={colors.textSecondary} />
             <Text variant="body" color="textSecondary">

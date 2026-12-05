@@ -23,6 +23,22 @@ export function useSecondaryButton() {
   };
 }
 
+/** A search box among a page's buttons: outlined like them, with the same corners, and nothing filled in. */
+export function useSearchBox() {
+  const button = useSecondaryButton();
+  return {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 48,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderColor: button.border,
+  } as const;
+}
+
 /** The one shape of every button on these pages: same height, same corners, same gap between them. */
 const SHAPE = { height: 54, borderRadius: 12, borderCurve: 'continuous' } as const;
 const GAP = 8;

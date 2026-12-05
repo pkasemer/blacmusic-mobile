@@ -16,6 +16,7 @@ import { useHistoryStore } from '@/store/historyStore';
 import { useTheme } from '@/theme';
 import { fontStyle } from '@/theme/fonts';
 import { haptics } from '@/utils/haptics';
+import { useSearchBox } from './DetailActions';
 import { Text } from './Text';
 import { TrackRow } from './TrackRow';
 
@@ -38,6 +39,7 @@ function useRecentSongs(): Track[] {
 function AddSongs({ playlist, inPlaylist, onClose }: { playlist: Playlist; inPlaylist: ReadonlySet<string>; onClose: () => void }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const searchBox = useSearchBox();
   const [query, setQuery] = useState('');
   const typed = useDebouncedValue(query.trim(), 300);
   const search = useTrackSearch(typed);
@@ -106,7 +108,7 @@ function AddSongs({ playlist, inPlaylist, onClose }: { playlist: Playlist; inPla
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginBottom: 8, paddingHorizontal: 14, height: 46, borderRadius: 12, backgroundColor: colors.surfaceAlt }}>
+      <View style={[searchBox, { marginHorizontal: 20, marginBottom: 8 }]}>
         <Search size={18} color={colors.textSecondary} />
         <TextInput
           value={query}
@@ -115,7 +117,8 @@ function AddSongs({ playlist, inPlaylist, onClose }: { playlist: Playlist; inPla
           autoCorrect={false}
           returnKeyType="search"
           placeholder="Songs or artists"
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.textSecondary}
+          selectionColor={colors.accent}
           accessibilityLabel="Search songs to add"
           style={{ ...fontStyle('400'), flex: 1, fontSize: 16, color: colors.text, paddingVertical: 0 }}
         />

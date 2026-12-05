@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMyPlaylists } from '@/api/blac/queries';
 import { playQueue } from '@/audio/music/musicEngine';
 import { formatBytes } from '@/cache/imageCache';
-import { ActionButton, DetailActions, useSecondaryButton } from '@/components/DetailActions';
+import { ActionButton, DetailActions, useSearchBox, useSecondaryButton } from '@/components/DetailActions';
 import { DetailHero, HeroCover, HeroMeta, HeroTitle, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
 import { countOf, isSection, SECTION_TITLES, useSaved, type LibrarySection } from '@/components/libraryLists';
 import { LikesDownloadButton } from '@/components/LikesDownloadButton';
@@ -78,7 +78,7 @@ interface PageProps<T> {
 /** The layout the four pages share. */
 function CollectionPage<T>({ section, detail, covers, actions, data, keyOf, render, total, query, onQuery, empty, children }: PageProps<T>) {
   const { colors } = useTheme();
-  const button = useSecondaryButton();
+  const searchBox = useSearchBox();
   const insets = useSafeAreaInsets();
   const { scrollY, onScroll } = useHeroScroll();
   const cover = useHeroCoverSize(240);
@@ -94,7 +94,7 @@ function CollectionPage<T>({ section, detail, covers, actions, data, keyOf, rend
       </DetailHero>
       {actions}
       {total > SEARCH_FROM ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, paddingHorizontal: 14, height: 48, borderRadius: 12, borderCurve: 'continuous', borderWidth: 1, borderColor: button.border }}>
+        <View style={[searchBox, { marginHorizontal: 20 }]}>
           <Search size={17} color={colors.textSecondary} />
           <TextInput
             value={query}
