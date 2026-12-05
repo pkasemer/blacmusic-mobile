@@ -95,8 +95,13 @@ function AppShell() {
   const router = useRouter();
   const wasSignedIn = useRef(signedIn);
   useEffect(() => {
-    if (wasSignedIn.current && !signedIn) router.replace('/welcome');
+    const leaving = wasSignedIn.current && !signedIn;
     wasSignedIn.current = signedIn;
+    if (!leaving) return;
+    // The navigator is still swapping the app's screens for the signed-out ones: asked in the same moment, there is
+    // nothing yet to take the request ("The action 'REPLACE' was not handled"). So it is asked just after.
+    const timer = setTimeout(() => router.replace('/welcome'), 0);
+    return () => clearTimeout(timer);
   }, [signedIn, router]);
 
   useSessionSync();
