@@ -12,6 +12,7 @@ import { musicKeys, useArtist, useArtistAlbums, useArtistTracks, useRelatedArtis
 import { queryClient } from '@/api/queryClient';
 import type { Album, Artist, Track } from '@/domain/types';
 import { useArtistStore } from '@/store/artistStore';
+import { showToast } from '@/store/toastStore';
 import { haptics } from '@/utils/haptics';
 import { startArtistRadio } from '@/audio/music/artistRadio';
 import { playQueue } from '@/audio/music/musicEngine';
@@ -98,6 +99,7 @@ export default function ArtistScreen() {
   const ownArtistId = useArtistStore((s) => s.profile?.id);
   const menu = useTrackMenu();
   const router = useRouter();
+  const button = useSecondaryButton();
   const [tuning, setTuning] = useState(false);
 
   if (artist.isPending) {
@@ -117,6 +119,14 @@ export default function ArtistScreen() {
       </View>
     );
   }
+
+  const tuneIn = () => {
+    if (tuning) return;
+    haptics.select();
+    setTuning(true);
+    showToast(`Tuning in to ${data.name}…`);
+    void startArtistRadio(data).finally(() => setTuning(false));
+  };
 
   const tracks = popular.data ?? [];
   const visible = showAll ? tracks : tracks.slice(0, POPULAR_SHOWN);
@@ -154,6 +164,7 @@ export default function ArtistScreen() {
           actions={[
             data.id !== ownArtistId && <FollowButton key="follow" artist={data} />,
             USES_BACKEND && data.id !== ownArtistId && <FavouriteArtistButton key={`favourite-${data.id}`} artist={data} />,
+            <ActionButton key="radio" label="Artist radio" hint={`Start ${data.name} radio`} icon={<Radio size={18} color={button.ink} />} onPress={tuneIn} />,
             <ShareLinkButton key="share" label={`Share ${data.name}`} message={`Listen to ${data.name} on Blac`} path={`/artist/${data.id}`} />,
           ]}
         />
@@ -190,11 +201,7 @@ export default function ArtistScreen() {
             label="Artist radio"
             value={tuning ? 'Tuning in…' : 'Everything, shuffled'}
             disabled={tuning}
-            onPress={() => {
-              haptics.select();
-              setTuning(true);
-              void startArtistRadio(data).finally(() => setTuning(false));
-            }}
+            onPress={tuneIn}
           />
           <MenuRow
             icon={<Disc3 size={20} color={colors.text} />}
