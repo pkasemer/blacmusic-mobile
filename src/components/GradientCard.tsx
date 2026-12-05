@@ -7,39 +7,34 @@ import { Text } from './Text';
 
 /**
  * A tappable surface with a soft grey gradient: pale grey with dark ink in light mode, dark grey with light ink in
- * dark mode (black and white only). The one picked has a ring in the text colour; the others are a little dimmer.
- * Whatever is passed as `children` is drawn on top.
+ * dark mode (black and white only). Whatever is passed as `children` is drawn on top.
  */
 export function GradientSurface({
-  selected,
   onPress,
   label,
   style,
   children,
 }: {
-  selected: boolean;
   onPress: () => void;
   label: string;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const { colors, isDark } = useTheme();
+  const { isDark } = useTheme();
   const [from, to] = isDark ? ['#3A3A3C', '#1C1C1E'] : ['#F2F2F7', '#D8D8DD'];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
       accessibilityLabel={label}
       style={({ pressed }) => [
         {
           borderRadius: 18,
           borderCurve: 'continuous',
           overflow: 'hidden',
-          borderWidth: 2,
-          borderColor: selected ? colors.text : 'transparent',
-          opacity: pressed ? 0.85 : selected ? 1 : 0.72,
+          // Fully lit: each card opens its own page, so none stands as the one picked.
+          opacity: pressed ? 0.75 : 1,
         },
         style,
       ]}
@@ -65,18 +60,16 @@ export function GradientCard({
   Icon,
   title,
   subtitle,
-  selected,
   onPress,
 }: {
   Icon: LucideIcon;
   title: string;
   subtitle: string;
-  selected: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
   return (
-    <GradientSurface selected={selected} onPress={onPress} label={`${title}, ${subtitle}`} style={{ flex: 1, height: 92, padding: 12, justifyContent: 'space-between' }}>
+    <GradientSurface onPress={onPress} label={`${title}, ${subtitle}`} style={{ flex: 1, height: 92, padding: 12, justifyContent: 'space-between' }}>
       <Icon size={26} color={colors.text} strokeWidth={1.9} />
       <View style={{ gap: 1 }}>
         <Text variant="headline" numberOfLines={1} style={{ fontSize: 17 }}>

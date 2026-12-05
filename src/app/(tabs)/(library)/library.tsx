@@ -42,7 +42,7 @@ function SongsCard({
   const { colors } = useTheme();
   const covers = items.slice(0, 3);
   return (
-    <GradientSurface selected={false} onPress={onPress} label={`${title}, ${detail}`} style={{ height: 88, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 }}>
+    <GradientSurface onPress={onPress} label={`${title}, ${detail}`} style={{ height: 88, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 }}>
       <View style={{ width: covers.length > 0 ? 62 + (covers.length - 1) * 26 : 62, height: 72, justifyContent: 'center' }}>
         {covers.length > 0 ? (
           covers.map((t, i) => (
@@ -167,10 +167,9 @@ export default function LibraryScreen() {
               Icon={ListMusic}
               title="Playlists"
               subtitle={`${playlistCount} ${playlistCount === 1 ? 'playlist' : 'playlists'}`}
-              selected={false}
               onPress={() => pick('playlists')}
             />
-            <GradientCard Icon={ArrowDownToLine} title="Downloads" subtitle={`${saved} saved`} selected={false} onPress={() => pick('downloads')} />
+            <GradientCard Icon={ArrowDownToLine} title="Downloads" subtitle={`${saved} saved`} onPress={() => pick('downloads')} />
           </View>
         </View>
       </ScrollView>
