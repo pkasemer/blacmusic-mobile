@@ -1,9 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import type { LucideIcon } from 'lucide-react-native';
 import { useTheme } from '@/theme';
-import { Text } from './Text';
 
 /**
  * A tappable surface with a soft grey gradient: pale grey with dark ink in light mode, dark grey with light ink in
@@ -52,33 +50,5 @@ export function GradientSurface({
       </View>
       {children}
     </Pressable>
-  );
-}
-
-/** A small gradient tile with an icon, a title and a count. Used for Playlists and Downloads in the Library. */
-export function GradientCard({
-  Icon,
-  title,
-  subtitle,
-  onPress,
-}: {
-  Icon: LucideIcon;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <GradientSurface onPress={onPress} label={`${title}, ${subtitle}`} style={{ flex: 1, height: 92, padding: 12, justifyContent: 'space-between' }}>
-      <Icon size={26} color={colors.text} strokeWidth={1.9} />
-      <View style={{ gap: 1 }}>
-        <Text variant="headline" numberOfLines={1} style={{ fontSize: 17 }}>
-          {title}
-        </Text>
-        <Text variant="caption" color="textSecondary" numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-    </GradientSurface>
   );
 }

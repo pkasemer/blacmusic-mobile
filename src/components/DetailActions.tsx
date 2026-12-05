@@ -34,6 +34,8 @@ const AFTER_SHEET_MS = 250;
  * `dismiss` is set in the sheet, which closes before the action runs, so a sheet or dialog it opens can appear.
  */
 const InSheet = createContext<((after: () => void) => void) | null>(null);
+/** Where the buttons beside Play are drawn as icons alone. */
+const IconsOnly = createContext(false);
 
 /**
  * One of a page's own actions (download, share, like and so on). In the row it looks like Shuffle, with the icon beside
@@ -55,6 +57,7 @@ export function ActionButton({
 }) {
   const button = useSecondaryButton();
   const dismiss = useContext(InSheet);
+  const iconOnly = useContext(IconsOnly);
   if (dismiss) {
     return (
       <MenuRow icon={icon} label={label} hint={hint ?? label} selected={active} onPress={() => dismiss(() => setTimeout(onPress, AFTER_SHEET_MS))} />
@@ -68,7 +71,7 @@ export function ActionButton({
       accessibilityState={{ selected: !!active }}
       style={({ pressed }) => ({
         ...SHAPE,
-        flex: 1,
+        ...(iconOnly ? { width: SHAPE.height } : { flex: 1 }),
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -80,15 +83,17 @@ export function ActionButton({
       })}
     >
       <View style={{ height: 22, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
-      <Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, color: button.ink }}>
-        {label}
-      </Text>
+      {iconOnly ? null : (
+        <Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, color: button.ink }}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
 
 /** Play (purple) or Shuffle: the same shape as the tiles, in equal columns. */
-function MainButton({ label, icon, onPress, main }: { label: string; icon: ReactNode; onPress: () => void; main?: boolean }) {
+function MainButton({ label, icon, onPress, main, iconOnly }: { label: string; icon: ReactNode; onPress: () => void; main?: boolean; iconOnly?: boolean }) {
   const { colors } = useTheme();
   const button = useSecondaryButton();
   return (
@@ -98,7 +103,7 @@ function MainButton({ label, icon, onPress, main }: { label: string; icon: React
       accessibilityLabel={label}
       style={({ pressed }) => ({
         ...SHAPE,
-        flex: 1,
+        ...(iconOnly ? { width: SHAPE.height } : { flex: 1 }),
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -110,9 +115,11 @@ function MainButton({ label, icon, onPress, main }: { label: string; icon: React
       })}
     >
       {icon}
-      <Text variant="bodyStrong" style={{ color: main ? colors.onPrimary : button.ink }}>
-        {label}
-      </Text>
+      {iconOnly ? null : (
+        <Text variant="bodyStrong" style={{ color: main ? colors.onPrimary : button.ink }}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -130,7 +137,10 @@ export function DetailActions({
   shuffle = true,
   actions = [],
   direct,
+  wide,
 }: {
+  /** Play takes the room: the buttons beside it are icons alone. */
+  wide?: boolean;
   /** With a single action of its own, shows it in the third place instead of behind "More". */
   direct?: boolean;
   /** What Play plays, in order. With nothing to play there is no Play button. */
@@ -179,6 +189,7 @@ export function DetailActions({
       {canShuffle ? (
         <MainButton
           label="Shuffle"
+          iconOnly={wide}
           icon={<Shuffle size={18} color={button.ink} />}
           onPress={() => {
             haptics.select();
@@ -186,7 +197,7 @@ export function DetailActions({
           }}
         />
       ) : null}
-      {second}
+      {second ? <IconsOnly.Provider value={!!wide}>{second}</IconsOnly.Provider> : null}
       {more.length > 0 ? (
         <MainButton
           label="More"

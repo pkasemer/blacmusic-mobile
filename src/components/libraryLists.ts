@@ -5,7 +5,7 @@ import type { Playable } from '@/domain/types';
 
 export type LibrarySection = 'favourites' | 'recent' | 'playlists' | 'downloads';
 
-export const SECTION_TITLES: Record<LibrarySection, string> = { favourites: 'Liked songs', recent: 'Recently played', playlists: 'Your playlists', downloads: 'Downloads' };
+export const SECTION_TITLES: Record<LibrarySection, string> = { favourites: 'Likes', recent: 'Recently played', playlists: 'Your playlists', downloads: 'Downloads' };
 
 export const isSection = (value: string): value is LibrarySection => value in SECTION_TITLES;
 

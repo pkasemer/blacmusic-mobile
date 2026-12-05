@@ -2,16 +2,14 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowDownToLine, Heart, History, ListMusic, Play, Plus, type LucideIcon } from 'lucide-react-native';
+import { ArrowDownToLine, Heart, History, ListMusic, Plus, type LucideIcon } from 'lucide-react-native';
 import { useMyPlaylists } from '@/api/blac/queries';
-import { playQueue } from '@/audio/music/musicEngine';
 import { Artwork } from '@/components/Artwork';
-import { GradientCard, GradientSurface } from '@/components/GradientCard';
+import { GradientSurface } from '@/components/GradientCard';
 import { collectionPage, countOf, useSaved, type LibrarySection } from '@/components/libraryLists';
 import { PlaylistFormSheet } from '@/components/PlaylistForm';
 import { TabScreen } from '@/components/TabScreen';
 import { Text } from '@/components/Text';
-import type { Playable } from '@/domain/types';
 import { useDownloadStore } from '@/store/downloadStore';
 import { useFavouritesStore } from '@/store/favouritesStore';
 import { useHistoryStore } from '@/store/historyStore';
@@ -20,30 +18,23 @@ import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { topInset } from '@/utils/platform';
 
-/** A wide card for a list of songs (likes, recently played): its first covers stacked, how many, and a Play button. */
-function SongsCard({
-  title,
-  Icon,
-  items,
-  detail,
-  playLabel,
-  onPress,
-  onPlay,
-}: {
-  title: string;
-  /** Shown while there are no covers. */
-  Icon: LucideIcon;
-  items: Playable[];
-  detail: string;
-  playLabel: string;
-  onPress: () => void;
-  onPlay: () => void;
-}) {
+/** The width of a card's stack of three covers. */
+const STACK = 62 + 2 * 26;
+
+/** What a card's little stack of pictures is made of. */
+interface Cover {
+  id: string;
+  artworkUrl: string | null;
+}
+
+/** A wide card for one of the lists: its first covers stacked, its name and how many it holds. */
+function ListCard({ title, Icon, covers: all, detail, onPress }: { title: string; /** Shown while there are no covers. */ Icon: LucideIcon; covers: Cover[]; detail: string; onPress: () => void }) {
   const { colors } = useTheme();
-  const covers = items.slice(0, 3);
+  const covers = all.slice(0, 3);
   return (
     <GradientSurface onPress={onPress} label={`${title}, ${detail}`} style={{ height: 88, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 }}>
-      <View style={{ width: covers.length > 0 ? 62 + (covers.length - 1) * 26 : 62, height: 72, justifyContent: 'center' }}>
+      {/* The same room on every card, so their names line up */}
+      <View style={{ width: STACK, height: 72, justifyContent: 'center' }}>
         {covers.length > 0 ? (
           covers.map((t, i) => (
             <View
@@ -51,7 +42,7 @@ function SongsCard({
               style={{
                 position: 'absolute',
                 left: i * 26,
-                top: 5 + i * 0,
+                top: 5,
                 zIndex: 3 - i,
                 borderRadius: 9,
                 shadowColor: '#000',
@@ -65,7 +56,9 @@ function SongsCard({
             </View>
           ))
         ) : (
-          <Icon size={34} color={colors.text} strokeWidth={1.8} />
+          <View style={{ width: 62, height: 62, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon size={34} color={colors.text} strokeWidth={1.8} />
+          </View>
         )}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
@@ -76,20 +69,6 @@ function SongsCard({
           {detail}
         </Text>
       </View>
-      {items.length > 0 ? (
-        <Pressable
-          onPress={() => {
-            haptics.select();
-            onPlay();
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={playLabel}
-          style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
-        >
-          <Play size={24} color={colors.text} fill={colors.text} strokeWidth={0} />
-        </Pressable>
-      ) : null}
     </GradientSurface>
   );
 }
@@ -107,7 +86,12 @@ export default function LibraryScreen() {
   const historyKey = useHistoryStore((s) => s.entries.map((e) => e.itemId).join(','));
   const recentIds = useMemo(() => (historyKey ? historyKey.split(',') : []), [historyKey]);
   const recent = useSaved(recentIds).items;
-  const saved = useDownloadStore((s) => Object.values(s.items).filter((d) => d.state === 'done').length);
+  const downloads = useDownloadStore((s) => s.items);
+  // Newest first, as the Downloads page lists them.
+  const saved = useMemo(
+    () => Object.values(downloads).filter((d) => d.state === 'done').sort((a, b) => b.addedAt - a.addedAt).map((d) => d.item),
+    [downloads],
+  );
   const playlistCount = myPlaylists.data?.length ?? 0;
 
   const pick = (next: LibrarySection) => {
@@ -142,35 +126,17 @@ export default function LibraryScreen() {
           </Pressable>
         </View>
 
-        {/* Likes and Recently played get wide cards; Playlists and Downloads share the row under them */}
         <View style={{ gap: 10, paddingHorizontal: 16 }}>
-          <SongsCard
-            title="Likes"
-            Icon={Heart}
-            items={favourites}
-            detail={countOf(favouriteIds.length, favourites)}
-            playLabel="Play your likes"
-            onPress={() => pick('favourites')}
-            onPlay={() => playQueue(favourites, 0, { source: { type: 'favourites' } })}
+          <ListCard title="Likes" Icon={Heart} covers={favourites} detail={countOf(favouriteIds.length, favourites)} onPress={() => pick('favourites')} />
+          <ListCard title="Recently played" Icon={History} covers={recent} detail={countOf(recentIds.length, recent)} onPress={() => pick('recent')} />
+          <ListCard
+            title="Playlists"
+            Icon={ListMusic}
+            covers={(myPlaylists.data ?? []).map((p) => ({ id: p.id, artworkUrl: p.artworkUrl ?? p.artworkUrls[0] ?? null }))}
+            detail={`${playlistCount} ${playlistCount === 1 ? 'playlist' : 'playlists'}`}
+            onPress={() => pick('playlists')}
           />
-          <SongsCard
-            title="Recently played"
-            Icon={History}
-            items={recent}
-            detail={countOf(recentIds.length, recent)}
-            playLabel="Play what you played recently"
-            onPress={() => pick('recent')}
-            onPlay={() => playQueue(recent, 0, { source: { type: 'recent' } })}
-          />
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <GradientCard
-              Icon={ListMusic}
-              title="Playlists"
-              subtitle={`${playlistCount} ${playlistCount === 1 ? 'playlist' : 'playlists'}`}
-              onPress={() => pick('playlists')}
-            />
-            <GradientCard Icon={ArrowDownToLine} title="Downloads" subtitle={`${saved} saved`} onPress={() => pick('downloads')} />
-          </View>
+          <ListCard title="Downloads" Icon={ArrowDownToLine} covers={saved} detail={`${saved.length} saved`} onPress={() => pick('downloads')} />
         </View>
       </ScrollView>
       <PlaylistFormSheet
