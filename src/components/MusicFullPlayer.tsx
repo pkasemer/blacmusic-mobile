@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Ellipsis, ListMusic, MessageSquareQuote, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react-native';
+import { Ellipsis, FastForward, ListMusic, MessageSquareQuote, Pause, Play, Repeat, Repeat1, Rewind, Shuffle } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -472,7 +472,7 @@ export function MusicFullPlayer() {
             {/* The big three: previous, play or pause, next */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 }}>
               <Transport label="Previous" onPress={previousTrack} disabled={sweeping}>
-                <SkipBack size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
+                <Rewind size={42} color={ink.primary} fill={ink.primary} strokeWidth={1.2} />
               </Transport>
               <Transport label={playing ? 'Pause' : 'Play'} onPress={toggleMusicPlayback}>
                 {buffering && !playing ? (
@@ -484,7 +484,7 @@ export function MusicFullPlayer() {
                 )}
               </Transport>
               <Transport label="Next" onPress={nextTrack} disabled={sweeping || (atEnd && !canFollow)}>
-                <SkipForward size={38} color={ink.primary} fill={ink.primary} strokeWidth={0} />
+                <FastForward size={42} color={ink.primary} fill={ink.primary} strokeWidth={1.2} />
               </Transport>
             </View>
 
