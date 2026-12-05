@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { Platform, RefreshControl } from 'react-native';
 import { queryClient } from '@/api/queryClient';
-import { useTheme } from '@/theme';
+import { useRefreshStore } from '@/store/refreshStore';
 import { haptics } from '@/utils/haptics';
 
 /** Re-fetches every music list (Home shelves, search, podcasts, saved items) from the server. */
@@ -18,20 +18,32 @@ const MIN_SPIN_MS = 450;
  * A failed refresh just stops the spinner; each screen already shows its own error state.
  */
 export function usePullToRefresh(load: () => Promise<unknown>) {
-  const { colors } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
     haptics.light();
     setRefreshing(true);
+    useRefreshStore.getState().began();
     try {
       await Promise.all([load(), new Promise((resolve) => setTimeout(resolve, MIN_SPIN_MS))]);
     } catch {
       // keep what is on screen
     } finally {
+      useRefreshStore.getState().ended();
       setRefreshing(false);
     }
   }, [load]);
 
-  return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />;
+  // The pull is the system's; its spinner is not seen (`RefreshLogo` spins in its place). Android's cannot be made
+  // clear all the way, so it is also put far above the screen.
+  return (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      tintColor="transparent"
+      colors={['transparent']}
+      progressBackgroundColor="transparent"
+      progressViewOffset={Platform.OS === 'android' ? -400 : undefined}
+    />
+  );
 }

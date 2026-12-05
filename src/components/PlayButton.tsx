@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Pause, Play } from 'lucide-react-native';
 import { useTheme } from '@/theme';
+import { LogoSpinner } from './LogoSpinner';
 
 /** What the button shows: a spinner while `loading` or `buffering`, a pause icon while `playing`, otherwise play. */
 export type PlaybackPhase = 'loading' | 'buffering' | 'playing' | 'paused';
@@ -41,7 +42,7 @@ export function PlayButton({ phase, size = 44, onPress, disabled, tone = 'solid'
         }}
       >
         {busy ? (
-          <ActivityIndicator color={fg} size="small" />
+          <LogoSpinner size={Math.round(size * 0.6)} color={fg} />
         ) : phase === 'playing' ? (
           <Pause size={iconSize} color={fg} fill={fg} strokeWidth={0} />
         ) : (

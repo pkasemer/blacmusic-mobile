@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ellipsis, ListMusic, MessageSquareQuote, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -25,6 +25,7 @@ import { PlayerCovers } from './PlayerCovers';
 import { PlayerOutputGroup } from './PlayerOutput';
 import { Artwork } from './Artwork';
 import { FavouriteButton } from './FavouriteButton';
+import { LogoSpinner } from './LogoSpinner';
 import { LyricsView } from './LyricsView';
 import { NowPlaying, QueueList } from './QueueList';
 import { describeSource, sourceRoute } from '@/audio/music/source';
@@ -425,7 +426,7 @@ export function MusicFullPlayer() {
               </Transport>
               <Transport label={playing ? 'Pause' : 'Play'} onPress={toggleMusicPlayback}>
                 {buffering && !playing ? (
-                  <ActivityIndicator color={ink.primary} size="large" />
+                  <LogoSpinner size={52} color={ink.primary} />
                 ) : playing ? (
                   <Pause size={52} color={ink.primary} fill={ink.primary} strokeWidth={0} />
                 ) : (

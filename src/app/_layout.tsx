@@ -24,6 +24,7 @@ import { useYourSound } from '@/onboarding/yourSound';
 import { useTasteExclusions } from '@/taste/exclusions';
 import { useTasteStore } from '@/store/tasteStore';
 import { useSaveProgress } from '@/audio/music/useSaveProgress';
+import { RefreshLogo } from '@/components/RefreshLogo';
 import { useAutoDownloadLikes } from '@/offline/likesDownload';
 import { useRemoveGone } from '@/offline/removeGone';
 import { useLikesDownloadStore } from '@/store/likesDownloadStore';
@@ -175,6 +176,7 @@ function AppShell() {
       </View>
       </ThemeProvider>
       <MusicFullPlayer />
+      <RefreshLogo />
       <Toast />
       <AndroidDialogs />
       <StatusBar style={isDark ? 'light' : 'dark'} />

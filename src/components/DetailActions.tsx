@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Ellipsis, Pause, Play, Shuffle } from 'lucide-react-native';
 import { playQueue, toggleMusicPlayback } from '@/audio/music/musicEngine';
 import { sameSource, type PlaybackSource } from '@/audio/music/source';
@@ -8,6 +8,7 @@ import { useMusicStore } from '@/store/musicStore';
 import { useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { BottomSheet } from './BottomSheet';
+import { LogoSpinner } from './LogoSpinner';
 import { MenuGroup, MenuRow } from './Menu';
 import { Text } from './Text';
 
@@ -201,7 +202,7 @@ export function DetailActions({
           label={loading ? 'Loading…' : pausable ? 'Pause' : 'Play'}
           icon={
             loading ? (
-              <ActivityIndicator size="small" color={colors.onPrimary} />
+              <LogoSpinner size={18} color={colors.onPrimary} />
             ) : pausable ? (
               <Pause size={17} color={colors.onPrimary} fill={colors.onPrimary} strokeWidth={0} />
             ) : (
