@@ -4,14 +4,13 @@ import { Ellipsis, ListMusic, MessageSquareQuote, Pause, Play, Repeat, Repeat1, 
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import {
   cycleRepeat,
   nextTrack,
   previousTrack,
-  skipToPrevious,
   toggleMusicPlayback,
   toggleShuffle,
 } from '@/audio/music/musicEngine';
@@ -22,6 +21,7 @@ import { radius } from '@/theme';
 import { InkContext, type Ink } from '@/theme/ink';
 import { haptics } from '@/utils/haptics';
 import { BottomSheet } from './BottomSheet';
+import { PlayerCovers } from './PlayerCovers';
 import { PlayerOutputGroup } from './PlayerOutput';
 import { Artwork } from './Artwork';
 import { FavouriteButton } from './FavouriteButton';
@@ -35,7 +35,7 @@ import { Text } from './Text';
 import { useTrackMenu } from './TrackActionSheet';
 import { SongArtists } from './SongArtists';
 import { SongArtistsSheet } from './SongArtistsSheet';
-import { SWEEPER_LINE, SWEEPER_TITLE, SweeperArt, SweeperBar } from './Sweeper';
+import { SWEEPER_LINE, SWEEPER_TITLE, SweeperBar } from './Sweeper';
 import { subtitleOf } from './TrackRow';
 
 const SPRING = { damping: 28, stiffness: 240, mass: 0.9 };
@@ -195,9 +195,7 @@ export function MusicFullPlayer() {
   useEffect(() => {
     cover.value = withSpring(playing ? 1 : 0.84, { damping: 14, stiffness: 130, mass: 0.8 });
   }, [playing, cover]);
-  // Swiping the cover sideways changes the song: to the left for the next, to the right for the one before.
-  const slide = useSharedValue(0);
-  const coverStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }, { scale: cover.value }] }));
+  const coverStyle = useAnimatedStyle(() => ({ transform: [{ scale: cover.value }] }));
   // On the last song, Next still works where autoplay can find something to follow it.
   const canFollow = repeat === 'off' && item?.kind === 'track' && !item.preview;
   const atEnd = index >= queueLength - 1 && repeat !== 'all';
@@ -226,34 +224,6 @@ export function MusicFullPlayer() {
       } else {
         y.value = withSpring(0, SPRING);
       }
-    });
-  const swipe = Gesture.Pan()
-    .enabled(!sweeping)
-    .activeOffsetX([-16, 16])
-    .failOffsetY([-14, 14])
-    .onUpdate((e) => {
-      slide.value = e.translationX;
-    })
-    .onEnd((e) => {
-      const far = Math.abs(e.translationX) > width * 0.22 || Math.abs(e.velocityX) > 700;
-      const forward = e.translationX < 0;
-      // With no song that way in the queue, the cover springs back (and the player does what it can).
-      const moves = forward ? !atEnd : index > 0;
-      if (!far || !moves) {
-        slide.value = withSpring(0, SPRING);
-        if (far) scheduleOnRN(forward ? nextTrack : skipToPrevious);
-        return;
-      }
-      slide.value = withTiming(forward ? -width : width, { duration: 160 }, (finished) => {
-        if (!finished) return;
-        scheduleOnRN(forward ? nextTrack : skipToPrevious);
-        // The new cover comes in from the other side.
-        slide.value = forward ? width : -width;
-        slide.value = withSpring(0, SPRING);
-      });
-    })
-    .onFinalize((_, success) => {
-      if (!success) slide.value = withSpring(0, SPRING);
     });
   /* eslint-enable react-hooks/immutability */
 
@@ -372,28 +342,7 @@ export function MusicFullPlayer() {
 
               {panel === 'cover' ? (
                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
-                  <GestureDetector gesture={swipe}>
-                    <Animated.View
-                      accessible
-                      accessibilityLabel="Cover. Swipe sideways to change the song"
-                      accessibilityActions={[{ name: 'next', label: 'Next song' }, { name: 'previous', label: 'Previous song' }]}
-                      onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'next' ? nextTrack() : skipToPrevious())}
-                      style={[
-                        {
-                          width: artSize,
-                          height: artSize,
-                          borderRadius: 14,
-                          shadowColor: '#000',
-                          shadowOpacity: 0.4,
-                          shadowRadius: 26,
-                          shadowOffset: { width: 0, height: 14 },
-                        },
-                        coverStyle,
-                      ]}
-                    >
-                      {sweeping ? <SweeperArt size={artSize} corner={14} /> : <Artwork id={item.id} logoUrl={item.artworkUrl} size={artSize} />}
-                    </Animated.View>
-                  </GestureDetector>
+                  <PlayerCovers size={artSize} width={width} coverStyle={coverStyle} />
                 </View>
               ) : null}
             </View>
