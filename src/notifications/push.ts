@@ -173,6 +173,8 @@ export function routeForNotification(data: PushData | undefined): { pathname: st
       return { pathname: '/release/[id]', params: { id } };
     case 'artist_profile':
       return { pathname: '/studio', params: { id } };
+    case 'credit_link':
+      return { pathname: '/credit-requests', params: { id } };
     case 'album':
       return { pathname: '/album/[id]', params: { id } };
     case 'artist':

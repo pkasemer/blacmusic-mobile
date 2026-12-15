@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/utils/alert';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BadgeCheck, ChevronRight, HardDrive, Upload } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, HardDrive, Upload, UserCheck } from 'lucide-react-native';
+import { useWaitingCreditLinks } from '@/api/blac/creditLinks';
 import { studioApi } from '@/api/blac/studio';
 import { useQuota, useStudioItems } from '@/api/blac/queries';
 import { USES_BACKEND, blacApi } from '@/api/blac';
@@ -218,6 +219,25 @@ function VerificationRow() {
               })
           : undefined
       }
+    />
+  );
+}
+
+/** Who has featured the artist and is waiting for their say before the name links to their profile. */
+function CreditRequestsRow() {
+  const router = useRouter();
+  const waiting = useWaitingCreditLinks(true);
+  return (
+    <SettingsRow
+      icon={{ Icon: UserCheck }}
+      title="Featured requests"
+      value={waiting > 0 ? `${waiting} waiting` : undefined}
+      subtitle="Approve or decline being featured on a release"
+      chevron
+      onPress={() => {
+        haptics.select();
+        router.push('/credit-requests' as never);
+      }}
     />
   );
 }
@@ -444,6 +464,7 @@ function StudioHome() {
             </View>
           ) : null}
           <VerificationRow key="verification" />
+          {profile && USES_BACKEND ? <CreditRequestsRow key="credit-requests" /> : null}
         </SettingsGroup>
 
         <View style={{ gap: 10 }}>

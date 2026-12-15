@@ -42,6 +42,11 @@ export interface Credit {
   trackTitle?: string | null;
   /** A Blac artist, when the person has a profile here (so their name opens their page). */
   artistId?: string | null;
+  /**
+   * For a featured artist with a profile: whether they have agreed to be linked. Until `approved`, the name shows as
+   * typed text only. Absent for everyone else.
+   */
+  link?: 'pending' | 'approved' | 'declined';
 }
 
 /** "Mixing engineer" for a credit; the artist's own words for "other". */

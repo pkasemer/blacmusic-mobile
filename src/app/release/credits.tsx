@@ -147,6 +147,15 @@ function CreditsEditorScreen() {
                     <ChevronRight size={16} color={colors.textTertiary} />
                   </View>
                 </Pressable>
+                {row.role === 'featured_artist' && row.link ? (
+                  <Text variant="caption" color={row.link === 'declined' ? 'danger' : 'textSecondary'}>
+                    {row.link === 'pending'
+                      ? `Waiting for ${row.name.trim() || 'the artist'} to approve. Until then the name is not linked to their profile.`
+                      : row.link === 'declined'
+                        ? `${row.name.trim() || 'The artist'} declined to be linked.`
+                        : 'Linked to their profile.'}
+                  </Text>
+                ) : null}
                 {row.role === 'other' ? (
                   <TextInput
                     value={row.roleLabel ?? ''}
