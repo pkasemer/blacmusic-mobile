@@ -46,6 +46,7 @@
       "expo-router",
       "expo-video",
       "expo-apple-authentication",
+      "@bacons/apple-targets",
       [
         "expo-notifications",
         {

@@ -17,6 +17,9 @@ module.exports = ({ config }) => ({
   ios: {
     ...config.ios,
     bundleIdentifier: IS_DEV ? 'com.blac.music.dev' : config.ios.bundleIdentifier,
+    // The notification picture extension (targets/notification-service) is signed with this team. Set APPLE_TEAM_ID in the
+    // build's environment, or ios.appleTeamId in app.json; without it the plugin warns and the iOS build may fail.
+    appleTeamId: process.env.APPLE_TEAM_ID || config.ios.appleTeamId,
   },
   android: {
     ...config.android,
