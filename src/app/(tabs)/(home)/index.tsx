@@ -9,7 +9,7 @@ import { useAlbums, useFeaturedArtists, useFollowedReleases, useMyPlaylists, use
 import { Artwork } from '@/components/Artwork';
 import { useForYou, type Section } from '@/components/ForYou';
 import { scatter } from '@/domain/forYou';
-import { useHomeBanner, useHomeSurface, pageForTarget } from '@/api/blac/surface';
+import { useBanner, useHomeSurface, pageForTarget } from '@/api/blac/surface';
 import { HomeBanner, PinsShelf } from '@/components/HomeSurface';
 import { HomeHero, TILE_SIZE, type HomeFeatured, type HomeTile } from '@/components/HomeHero';
 import { AlbumShelf, ArtistShelf, PlaylistShelf, PodcastShelf } from '@/components/MusicShelf';
@@ -65,7 +65,7 @@ export default function HomeScreen() {
   const albums = useAlbums();
   const router = useRouter();
   const { colors } = useTheme();
-  const banner = useHomeBanner();
+  const banner = useBanner('home');
   const surface = useHomeSurface();
 
   // Recently played is saved as ids; look them up to get the songs back.

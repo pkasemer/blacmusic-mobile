@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Search, X } from 'lucide-react-native';
 import { artistLine, featuredSuffix, releaseLine } from '@/domain/artists';
-import { useHomeBanner } from '@/api/blac/surface';
+import { useBanner } from '@/api/blac/surface';
 import { HomeBanner } from '@/components/HomeSurface';
 import { useAlbums, useSearchAlbums, useSearchArtists, useSearchPlaylists, useTrackSearch, useTrending } from '@/api/blac/queries';
 import { playQueue } from '@/audio/music/musicEngine';
@@ -123,7 +123,7 @@ export default function SearchScreen() {
 }
 
 function OnlineSearch() {
-  const banner = useHomeBanner();
+  const banner = useBanner('search');
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const refreshControl = usePullToRefresh(refreshMusic);

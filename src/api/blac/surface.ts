@@ -41,15 +41,18 @@ export interface Surface {
 
 const missing = (error: unknown) => error instanceof ApiError && (error.status === 404 || error.status === 405);
 
-/** The team's banner for Home, or none. */
-export const useHomeBanner = () =>
+/** Where a banner can be shown. Each has its own banner, set by the team. */
+export type BannerSlot = 'home' | 'search';
+
+/** The team's banner for one place in the app, or none. */
+export const useBanner = (slot: BannerSlot) =>
   useQuery({
-    queryKey: ['home', 'banner'],
+    queryKey: ['home', 'banner', slot],
     enabled: USES_BACKEND,
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<Banner | null> => {
       try {
-        const data = await apiRequest<{ banner: Banner | null }>('/v1/banners/active', { query: { slot: 'home' } });
+        const data = await apiRequest<{ banner: Banner | null }>('/v1/banners/active', { query: { slot } });
         return data.banner ?? null;
       } catch (error) {
         if (missing(error)) return null;
