@@ -2,12 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { USES_BACKEND } from './config';
 import { ApiError, apiRequest } from './http';
 
-/** Where a banner, hero or pin leads. `release` opens as an album. */
+/** Where a banner, hero or pin leads. `release` opens as an album; only pins can be a single `track`. */
 export interface SurfaceTarget {
-  targetType: 'release' | 'artist' | 'playlist';
+  targetType: 'release' | 'artist' | 'playlist' | 'track';
   targetId: string;
   title: string;
   imageUrl: string;
+  /** For a track. */
+  artistName?: string;
+  releaseId?: string;
 }
 
 export interface Banner {
