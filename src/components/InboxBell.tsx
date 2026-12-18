@@ -15,7 +15,8 @@ export function InboxBell() {
     <Pressable
       onPress={() => {
         haptics.select();
-        router.push('/inbox' as never);
+        // The bell is on Home: name its tab, or the page can open in another tab's stack (the Search tab).
+        router.push('/(home)/inbox' as never);
       }}
       hitSlop={6}
       accessibilityRole="button"
