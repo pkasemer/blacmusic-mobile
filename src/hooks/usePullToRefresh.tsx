@@ -5,7 +5,7 @@ import { useRefreshStore } from '@/store/refreshStore';
 import { haptics } from '@/utils/haptics';
 
 /** Re-fetches every music list (Home shelves, search, podcasts, saved items) from the server. */
-export const refreshMusic = () => queryClient.refetchQueries({ queryKey: ['music'] });
+export const refreshMusic = () => Promise.all([queryClient.refetchQueries({ queryKey: ['music'] }), queryClient.refetchQueries({ queryKey: ['home'] }), queryClient.refetchQueries({ queryKey: ['inbox'] })]);
 
 /** Re-fetches the artist's Studio lists, quota and profile. */
 export const refreshStudio = () => queryClient.refetchQueries({ queryKey: ['studio'] });

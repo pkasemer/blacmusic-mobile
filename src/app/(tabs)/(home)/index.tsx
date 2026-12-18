@@ -9,6 +9,8 @@ import { useAlbums, useFeaturedArtists, useFollowedReleases, useMyPlaylists, use
 import { Artwork } from '@/components/Artwork';
 import { useForYou, type Section } from '@/components/ForYou';
 import { scatter } from '@/domain/forYou';
+import { useHomeBanner, useHomeSurface, pageForTarget } from '@/api/blac/surface';
+import { HomeBanner, PinsShelf } from '@/components/HomeSurface';
 import { InboxBell } from '@/components/InboxBell';
 import { HomeHero, TILE_SIZE, type HomeFeatured, type HomeTile } from '@/components/HomeHero';
 import { AlbumShelf, ArtistShelf, PlaylistShelf, PodcastShelf } from '@/components/MusicShelf';
@@ -64,6 +66,8 @@ export default function HomeScreen() {
   const albums = useAlbums();
   const router = useRouter();
   const { colors } = useTheme();
+  const banner = useHomeBanner();
+  const surface = useHomeSurface();
 
   // Recently played is saved as ids; look them up to get the songs back.
   const historyKey = useHistoryStore((s) => s.entries.map((e) => e.itemId).join(','));
@@ -93,8 +97,24 @@ export default function HomeScreen() {
   const yourSoundId = useYourSoundStore((s) => s.playlistId);
 
   // The big card: carry on with the last song, or (for a newcomer) their first mix or the newest release.
+  const hero = surface.data?.hero;
   const featured = useMemo<HomeFeatured | undefined>(() => {
     if (playerLoaded) return undefined;
+    // The team's pick comes first.
+    if (hero) {
+      const page = pageForTarget(hero.target.targetType, hero.target.targetId);
+      const image = hero.imageUrl || hero.target.imageUrl || null;
+      return {
+        label: 'Featured',
+        title: hero.title || hero.target.title,
+        subtitle: hero.subtitle || undefined,
+        art: <Artwork id={String(hero.id)} logoUrl={image} size={112} />,
+        tint: { id: String(hero.id), logoUrl: image },
+        onPress: () => {
+          if (page) router.push(page as never);
+        },
+      };
+    }
     const last = resumeTrack ?? recentTracks[0];
     if (last) {
       const position = resumeTrack && resumeTrack.id === last.id ? resumePosition : 0;
@@ -137,7 +157,7 @@ export default function HomeScreen() {
       };
     }
     return undefined;
-  }, [playerLoaded, resumeTrack, resumePosition, resumeDuration, recentTracks, starter, yourSoundId, newReleases.data, router]);
+  }, [hero, playerLoaded, resumeTrack, resumePosition, resumeDuration, recentTracks, starter, yourSoundId, newReleases.data, router]);
 
   // Quick-access tiles: "Made for you", likes, recently played and your playlists (those three open their pages), then
   // your newest playlist and what you played last. A newcomer with none of that gets the featured playlists and albums too, so the top of Home is full.
@@ -240,6 +260,9 @@ export default function HomeScreen() {
 
   // What we recommend to everyone: only the sections with something in them, so the personal ones can be placed between.
   const shared: Section[] = [];
+  for (const [slot, pins] of Object.entries(surface.data?.pins ?? {})) {
+    if (pins.length > 0) shared.push({ key: `pins-${slot}`, node: <PinsShelf slot={slot} pins={pins} /> });
+  }
   if (newReleases.data?.length) shared.push({ key: 'new', node: <AlbumShelf title="New releases" albums={newReleases.data} more={{ list: 'new-releases' }} /> });
   if (artists.data?.length) shared.push({ key: 'artists', node: <ArtistShelf title="Featured artists" artists={artists.data} more={{ list: 'featured-artists' }} /> });
   if (albums.data?.length) shared.push({ key: 'albums', node: <AlbumShelf title="Featured releases" albums={albums.data} more={{ list: 'featured-albums' }} /> });
@@ -275,6 +298,7 @@ export default function HomeScreen() {
         <InboxBell />
         <YourSoundSheet />
         <HomeHero tiles={tiles} featured={featured} />
+        {banner.data ? <HomeBanner banner={banner.data} /> : null}
 
         {loading ? (
           <HomeSkeleton />
