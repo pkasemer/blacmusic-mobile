@@ -99,21 +99,6 @@ export default function HomeScreen() {
   const hero = surface.data?.hero;
   const featured = useMemo<HomeFeatured | undefined>(() => {
     if (playerLoaded) return undefined;
-    // The team's pick comes first.
-    if (hero) {
-      const page = pageForTarget(hero.target.targetType, hero.target.targetId);
-      const image = hero.imageUrl || hero.target.imageUrl || null;
-      return {
-        label: 'Featured',
-        title: hero.title || hero.target.title,
-        subtitle: hero.subtitle || undefined,
-        art: <Artwork id={String(hero.id)} logoUrl={image} size={112} />,
-        tint: { id: String(hero.id), logoUrl: image },
-        onPress: () => {
-          if (page) router.push(page as never);
-        },
-      };
-    }
     const last = resumeTrack ?? recentTracks[0];
     if (last) {
       const position = resumeTrack && resumeTrack.id === last.id ? resumePosition : 0;
@@ -129,6 +114,21 @@ export default function HomeScreen() {
         playLabel: position > 5 ? 'Resume' : 'Play',
         onPress: () => router.push({ pathname: '/track/[id]', params: { id: last.id } }),
         onPlay: () => playQueue(queue, 0, { source: { type: 'recent' }, positionSec: position }),
+      };
+    }
+    // The team's pick, for a listener with nothing to carry on with.
+    if (hero) {
+      const page = pageForTarget(hero.target.targetType, hero.target.targetId);
+      const image = hero.imageUrl || hero.target.imageUrl || null;
+      return {
+        label: 'Featured',
+        title: hero.title || hero.target.title,
+        subtitle: hero.subtitle || undefined,
+        art: <Artwork id={String(hero.id)} logoUrl={image} size={112} />,
+        tint: { id: String(hero.id), logoUrl: image },
+        onPress: () => {
+          if (page) router.push(page as never);
+        },
       };
     }
     const first = starter[0];
