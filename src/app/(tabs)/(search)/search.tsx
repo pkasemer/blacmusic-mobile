@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Search, X } from 'lucide-react-native';
 import { artistLine, featuredSuffix, releaseLine } from '@/domain/artists';
+import { useHomeBanner } from '@/api/blac/surface';
+import { HomeBanner } from '@/components/HomeSurface';
 import { useAlbums, useSearchAlbums, useSearchArtists, useSearchPlaylists, useTrackSearch, useTrending } from '@/api/blac/queries';
 import { playQueue } from '@/audio/music/musicEngine';
 import type { PlaybackSource } from '@/audio/music/source';
@@ -121,6 +123,7 @@ export default function SearchScreen() {
 }
 
 function OnlineSearch() {
+  const banner = useHomeBanner();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const refreshControl = usePullToRefresh(refreshMusic);
@@ -216,6 +219,7 @@ function OnlineSearch() {
         <>
           <RecentSection onOpen={(kind, id) => open(kind, id)} />
           <AlbumShelf title="Featured releases" albums={featured.data} more={{ list: 'featured-albums' }} />
+          {banner.data ? <HomeBanner banner={banner.data} /> : null}
           {trackList.length > 0 ? (
             <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
               <Text variant="title" accessibilityRole="header">
