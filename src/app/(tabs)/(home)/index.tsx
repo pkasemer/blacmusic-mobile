@@ -11,7 +11,6 @@ import { useForYou, type Section } from '@/components/ForYou';
 import { scatter } from '@/domain/forYou';
 import { useHomeBanner, useHomeSurface, pageForTarget } from '@/api/blac/surface';
 import { HomeBanner, PinsShelf } from '@/components/HomeSurface';
-import { InboxBell } from '@/components/InboxBell';
 import { HomeHero, TILE_SIZE, type HomeFeatured, type HomeTile } from '@/components/HomeHero';
 import { AlbumShelf, ArtistShelf, PlaylistShelf, PodcastShelf } from '@/components/MusicShelf';
 import { PlaylistCover } from '@/components/PlaylistCover';
@@ -295,7 +294,6 @@ export default function HomeScreen() {
         refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
-        <InboxBell />
         <YourSoundSheet />
         <HomeHero tiles={tiles} featured={featured} />
         {banner.data ? <HomeBanner banner={banner.data} /> : null}

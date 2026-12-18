@@ -2,12 +2,14 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Play, Search } from 'lucide-react-native';
+import { USES_BACKEND } from '@/api/blac/config';
 import { useAuthStore } from '@/store/authStore';
 import { radius, useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { useArtworkPalette } from '@/hooks/useArtworkTint';
 import { mixHex } from '@/utils/color';
 import { Avatar } from './Avatar';
+import { InboxBell } from './InboxBell';
 import { Text } from './Text';
 
 /** One quick-access tile: a cover (or icon) and a title. Tapping runs `onPress`. */
@@ -158,6 +160,7 @@ export function HomeHero({ tiles, featured }: { tiles: HomeTile[]; featured?: Ho
         <Text variant="display" accessibilityRole="header" style={{ flex: 1 }}>
           Home
         </Text>
+        {USES_BACKEND ? <InboxBell /> : null}
         <Pressable
           onPress={() => {
             haptics.select();
