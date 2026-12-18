@@ -128,6 +128,10 @@ export interface NotificationPrefs {
   releases: boolean;
   /** The emails about releases (audio ready, published). Independent of the push switches. */
   releaseEmails: boolean;
+  /** New music from artists you follow (absent on a server without the switch). */
+  newMusic?: boolean;
+  /** News from Blac (absent on a server without the switch). */
+  announcements?: boolean;
 }
 
 export const getNotificationPrefs = () => apiRequest<NotificationPrefs>('/v1/me/notification-settings');

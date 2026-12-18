@@ -16,6 +16,7 @@ import { Artwork } from '@/components/Artwork';
 import { DetailHero, HeroCover, HeroMeta, HeroTitle, useHeroCoverSize, useHeroScroll } from '@/components/DetailHero';
 import { DownloadAllButton, ShareLinkButton } from '@/components/CollectionActions';
 import { DetailActions } from '@/components/DetailActions';
+import { ReportLink } from '@/components/Report';
 import { ScreenState } from '@/components/ScreenState';
 import { ArtistName } from '@/components/ArtistName';
 import { Text } from '@/components/Text';
@@ -126,6 +127,7 @@ export default function AlbumScreen() {
         <CreditsSection credits={credits.data} perTrack={tracks.length > 1} />
 
         {related.isLoading ? <LoadingShelf /> : <AlbumShelf title="Related releases" albums={related.data} more={{ list: 'related-albums', ref: album.id }} />}
+        <ReportLink targetType="release" targetId={album.id} what={album.type === 'single' ? 'this single' : 'this album'} />
       </Animated.ScrollView>
       {menu.sheet}
       <SongArtistsSheet track={showingArtists ? album : null} onClose={() => setShowingArtists(false)} onOpen={(artistId) => router.push({ pathname: '/artist/[id]', params: { id: artistId } })} />

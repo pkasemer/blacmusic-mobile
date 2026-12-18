@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { syncAccount } from '@/auth/session';
+import { refreshInbox } from '@/api/blac/inbox';
 import { queryClient } from '@/api/queryClient';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -32,7 +33,10 @@ export function useNotifications(active: boolean) {
   // A message while the app is open may be a decision on a release: show the new status without waiting.
   useEffect(() => {
     if (!active) return;
-    const received = Notifications.addNotificationReceivedListener(() => refreshStatuses());
+    const received = Notifications.addNotificationReceivedListener(() => {
+      refreshStatuses();
+      void refreshInbox();
+    });
     return () => received.remove();
   }, [active]);
 

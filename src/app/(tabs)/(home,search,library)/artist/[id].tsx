@@ -23,7 +23,9 @@ import { DetailHero, HeroCover, HeroMeta, useHeroCoverSize, useHeroScroll } from
 import { AlbumShelf, ArtistShelf } from '@/components/MusicShelf';
 import { ShareLinkButton } from '@/components/CollectionActions';
 import { FavouriteArtistButton } from '@/components/FavouriteArtistButton';
-import { Disc3, Radio, UserCheck, UserPlus } from 'lucide-react-native';
+import { Bell, BellOff, Disc3, Radio, UserCheck, UserPlus } from 'lucide-react-native';
+import { ReportLink } from '@/components/Report';
+import { setArtistMuted, useMutedArtists } from '@/api/blac/mutes';
 import { ActionButton, DetailActions, useSecondaryButton } from '@/components/DetailActions';
 import { LatestRelease } from '@/components/LatestRelease';
 import { ScreenState } from '@/components/ScreenState';
@@ -101,6 +103,7 @@ export default function ArtistScreen() {
   const router = useRouter();
   const button = useSecondaryButton();
   const [tuning, setTuning] = useState(false);
+  const mutes = useMutedArtists();
 
   if (artist.isPending) {
     return <DetailSkeleton label="Loading artist" round coverMax={260} numbered shelf />;
@@ -213,6 +216,21 @@ export default function ArtistScreen() {
               router.push({ pathname: '/discography/[id]', params: { id: data.id } });
             }}
           />
+          {data.following && USES_BACKEND ? (
+            <MenuRow
+              icon={mutes.data?.has(data.id) ? <BellOff size={20} color={colors.text} /> : <Bell size={20} color={colors.text} />}
+              label="New-music alerts"
+              value={mutes.data?.has(data.id) ? 'Off' : 'On'}
+              onPress={() => {
+                haptics.select();
+                const mute = !mutes.data?.has(data.id);
+                setArtistMuted(data.id, mute).catch(() => {
+                  haptics.error();
+                  Alert.alert("Couldn't change that", 'Check your connection and try again.');
+                });
+              }}
+            />
+          ) : null}
         </MenuGroup>
 
         <AlbumShelf title="Popular releases" albums={byPopularity(albums.data, tracks)} more={{ list: 'artist-releases', ref: data.id }} />
@@ -229,6 +247,7 @@ export default function ArtistScreen() {
             </Card>
           </View>
         ) : null}
+        {data.id !== ownArtistId ? <ReportLink targetType="artist" targetId={data.id} what="this artist" /> : null}
       </Animated.ScrollView>
       {menu.sheet}
     </TabScreen>

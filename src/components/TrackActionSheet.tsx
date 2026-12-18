@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { usePathname, useRouter } from 'expo-router';
-import { CircleCheck, Disc3, Download, Heart, Info, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
+import { CircleCheck, Disc3, Download, Flag, Heart, Info, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
 import { addToQueue } from '@/audio/music/musicEngine';
 import { queuedAhead } from '@/audio/music/queue';
 import { startMix } from '@/audio/music/startMix';
@@ -22,6 +22,7 @@ import { showToast } from '@/store/toastStore';
 import { USES_BACKEND } from '@/api/blac';
 import { shareLink } from '@/utils/share';
 import { Artwork } from './Artwork';
+import { useReport } from './Report';
 import { BottomSheet } from './BottomSheet';
 import { MenuGroup, MenuRow, QuickAction } from './Menu';
 import { PlayerOutputGroup } from './PlayerOutput';
@@ -58,6 +59,7 @@ function TrackActionSheet({
   const toggleFavourite = useFavouritesStore((s) => s.toggle);
   const download = useDownload(id);
   const excluded = useIsExcluded(id);
+  const report = useReport();
   /** How many queued songs would play before this one. `null` when nothing is playing. */
   const queuedBefore = useMusicStore((s) => (s.active ? queuedAhead(s.queue, s.index, s.waiting).length : null));
 
@@ -263,6 +265,7 @@ function TrackActionSheet({
 
         <MenuGroup>
           <MenuRow icon={<Share2 size={ICON} color={iconColor} />} label="Share" onPress={onShare} />
+          {USES_BACKEND ? <MenuRow icon={<Flag size={ICON} color={iconColor} />} label="Report" onPress={() => dismiss(() => report('track', track.id, 'this song'))} /> : null}
         </MenuGroup>
       </ScrollView>
     </View>
