@@ -4,7 +4,7 @@ import { backButtonOptions } from '@/theme/backButton';
 import { HEADER_TITLE_STYLE } from '@/theme/fonts';
 
 /** Pages that open on top of a tab's own screen. They live inside the tab, so the tab bar and mini player stay. */
-const DETAIL_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'podcast/[id]', 'playlist/[id]', 'more/[list]', 'mix/[id]', 'discography/[id]', 'collection/[id]'];
+const DETAIL_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'podcast/[id]', 'playlist/[id]', 'more/[list]', 'mix/[id]', 'discography/[id]', 'collection/[id]', 'inbox'];
 
 /** What each screen is called, including in the list shown when the back button is held down. */
 const TITLES: Record<string, string> = {
@@ -19,6 +19,7 @@ const TITLES: Record<string, string> = {
   'mix/[id]': 'Mix',
   'discography/[id]': 'Discography',
   'collection/[id]': 'Library',
+  inbox: 'Inbox',
 };
 const ARTWORK_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'playlist/[id]', 'mix/[id]', 'collection/[id]'];
 

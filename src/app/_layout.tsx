@@ -176,7 +176,6 @@ function AppShell() {
           <Stack.Screen name="music-preferences" options={{ headerShown: true, title: 'Music preferences', headerBackButtonDisplayMode: 'minimal' }} />
           <Stack.Screen name="music-preferences/[section]" options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }} />
           <Stack.Screen name="insights" options={{ headerShown: true, title: 'Insights', headerBackButtonDisplayMode: 'minimal' }} />
-          <Stack.Screen name="inbox" options={{ headerShown: true, title: 'Inbox', headerBackButtonDisplayMode: 'minimal' }} />
           <Stack.Screen name="credit-requests" options={{ headerShown: true, title: 'Featured requests', headerBackButtonDisplayMode: 'minimal' }} />
         </Stack.Protected>
       </Stack>
