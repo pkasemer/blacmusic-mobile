@@ -4,7 +4,7 @@ import { backButtonOptions } from '@/theme/backButton';
 import { HEADER_TITLE_STYLE } from '@/theme/fonts';
 
 /** Pages that open on top of a tab's own screen. They live inside the tab, so the tab bar and mini player stay. */
-const DETAIL_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'podcast/[id]', 'playlist/[id]', 'more/[list]', 'mix/[id]', 'discography/[id]', 'collection/[id]', 'inbox'];
+const DETAIL_PAGES = ['artist/[id]', 'album/[id]', 'track/[id]', 'podcast/[id]', 'playlist/[id]', 'more/[list]', 'mix/[id]', 'discography/[id]', 'collection/[id]'];
 
 /** What each screen is called, including in the list shown when the back button is held down. */
 const TITLES: Record<string, string> = {
@@ -45,7 +45,7 @@ export default function TabStackLayout({ segment }: { segment?: string }) {
       screenOptions={({ route }) => ({
         // Home, Search and Library draw their own titles; only the detail pages have a navigation header
         // (a back button over their colour).
-        headerShown: DETAIL_PAGES.includes(route.name),
+        headerShown: DETAIL_PAGES.includes(route.name) || route.name === 'inbox',
         // Just the back arrow, with no "Back" or previous-screen text next to it.
         headerBackButtonDisplayMode: 'minimal',
         headerTitleStyle: HEADER_TITLE_STYLE,
@@ -68,6 +68,8 @@ export default function TabStackLayout({ segment }: { segment?: string }) {
       {DETAIL_PAGES.map((name) => (
         <Stack.Screen key={name} name={name} dangerouslySingular={name === 'more/[list]' ? moreListId : name === 'collection/[id]' ? collectionId : true} />
       ))}
+      {/* The inbox belongs to Home alone (a file in the Home group): the other tabs have no such page, so it can't open in their stacks. */}
+      {main === 'index' ? <Stack.Screen name="inbox" dangerouslySingular /> : null}
     </Stack>
   );
 }
