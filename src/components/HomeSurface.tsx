@@ -121,9 +121,9 @@ function PinCard({ pin, onPlay }: { pin: Pin; onPlay: (trackId: string) => void 
           <Artwork id={target.targetId} logoUrl={target.imageUrl || null} size={CARD} />
           {song ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
                 {/* Nudged right: a triangle looks off-centre when its box is centred. */}
-                <Play size={22} color="#000000" fill="#000000" style={{ marginLeft: 3 }} />
+                <Play size={15} color="#000000" fill="#000000" style={{ marginLeft: 2 }} />
               </View>
             </View>
           ) : null}
