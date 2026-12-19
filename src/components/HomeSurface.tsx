@@ -1,6 +1,9 @@
 import { FlatList, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Play } from 'lucide-react-native';
 import { blacApi } from '@/api/blac';
+import { useAlbum } from '@/api/blac/queries';
+import { releaseLine } from '@/domain/artists';
 import { pageForTarget, type Banner, type Pin } from '@/api/blac/surface';
 import { playQueue } from '@/audio/music/musicEngine';
 import { radius, useTheme } from '@/theme';
@@ -81,40 +84,61 @@ export function PinsShelf({ slot, pins }: { slot: string; pins: Pin[] }) {
         keyExtractor={(p) => p.id}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, gap: 14 }}
-        renderItem={({ item }) => {
-          const { target } = item;
-          const page = pageForTarget(target.targetType, target.targetId);
-          const song = target.targetType === 'track';
-          return (
-            <Pressable
-              onPress={() => {
-                haptics.select();
-                if (song) void play(target.targetId);
-                else if (page) router.push(page as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={song ? `Play ${target.title}${target.artistName ? ` by ${target.artistName}` : ''}` : `Open ${target.title}`}
-              style={({ pressed }) => ({ width: CARD, gap: 8, opacity: pressed ? 0.7 : 1 })}
-            >
-              {target.targetType === 'artist' ? (
-                <View style={{ alignItems: 'center' }}>
-                  <Avatar url={target.imageUrl} name={target.title} size={CARD} />
-                </View>
-              ) : (
-                <Artwork id={target.targetId} logoUrl={target.imageUrl || null} size={CARD} />
-              )}
-              <Text variant="headline" numberOfLines={1} style={target.targetType === 'artist' ? { textAlign: 'center' } : undefined}>
-                {target.title}
-              </Text>
-              {song && target.artistName ? (
-                <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: -6 }}>
-                  {target.artistName}
-                </Text>
-              ) : null}
-            </Pressable>
-          );
-        }}
+        renderItem={({ item }) => <PinCard pin={item} onPlay={play} />}
       />
     </View>
+  );
+}
+
+/** One pinned thing: its cover, its name and whose it is. A song carries a play button and plays on tap. */
+function PinCard({ pin, onPlay }: { pin: Pin; onPlay: (trackId: string) => void }) {
+  const router = useRouter();
+  const { target } = pin;
+  const song = target.targetType === 'track';
+  const artist = target.targetType === 'artist';
+  const page = pageForTarget(target.targetType, target.targetId);
+  // The server names the artist of a pinned song, not of a release: look that one up.
+  const album = useAlbum(target.targetType === 'release' && !target.artistName ? target.targetId : '');
+  const by = artist ? '' : (target.artistName ?? (album.data ? releaseLine(album.data.album) : ''));
+  const name = by ? `${target.title} by ${by}` : target.title;
+  return (
+    <Pressable
+      onPress={() => {
+        haptics.select();
+        if (song) onPlay(target.targetId);
+        else if (page) router.push(page as never);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={song ? `Play ${name}` : `Open ${name}`}
+      style={({ pressed }) => ({ width: CARD, gap: 8, opacity: pressed ? 0.7 : 1 })}
+    >
+      {artist ? (
+        <View style={{ alignItems: 'center' }}>
+          <Avatar url={target.imageUrl} name={target.title} size={CARD} />
+        </View>
+      ) : (
+        <View>
+          <Artwork id={target.targetId} logoUrl={target.imageUrl || null} size={CARD} />
+          {song ? (
+            <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
+                {/* Nudged right: a triangle looks off-centre when its box is centred. */}
+                <Play size={22} color="#000000" fill="#000000" style={{ marginLeft: 3 }} />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      )}
+      <View style={{ gap: 1 }}>
+        <Text variant="headline" numberOfLines={1} style={artist ? { textAlign: 'center' } : undefined}>
+          {target.title}
+        </Text>
+        {by ? (
+          <Text variant="caption" color="textSecondary" numberOfLines={1}>
+            {by}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
