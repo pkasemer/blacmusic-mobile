@@ -1,21 +1,48 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useArtist } from '@/api/blac/queries';
 import { creditsByRole, type Credit } from '@/domain/credits';
 import { useTheme } from '@/theme';
+import { Avatar } from './Avatar';
 import { Card } from './Card';
 import { Text } from './Text';
 
-/** A person's name; it opens their artist page when they have a profile on Blac. */
-function Person({ credit, last }: { credit: Credit; last: boolean }) {
+/** Someone with a profile on Blac: their picture and name, opening their artist page. */
+function Profile({ credit }: { credit: Credit & { artistId: string } }) {
   const router = useRouter();
-  const comma = last ? '' : ', ';
-  if (!credit.artistId) {
-    return <Text variant="body">{credit.name + comma}</Text>;
-  }
+  // Credits carry no picture, so the profile is looked up (and kept, for the page it opens).
+  const artist = useArtist(credit.artistId);
   return (
-    <Text variant="body" color="accent" onPress={() => router.push({ pathname: '/artist/[id]', params: { id: credit.artistId as string } })} accessibilityRole="link">
-      {credit.name + comma}
-    </Text>
+    <Pressable
+      onPress={() => router.push({ pathname: '/artist/[id]', params: { id: credit.artistId } })}
+      accessibilityRole="link"
+      accessibilityLabel={credit.name}
+      hitSlop={4}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', opacity: pressed ? 0.6 : 1 })}
+    >
+      <Avatar url={artist.data?.avatarUrl} name={credit.name} size={32} />
+      <Text variant="body" color="accent" numberOfLines={1} style={{ flexShrink: 1 }}>
+        {credit.name}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Who did one job: pictures and names when any of them has a profile, else just the names in a line. */
+function People({ people }: { people: Credit[] }) {
+  if (!people.some((p) => p.artistId)) return <Text variant="body">{people.map((p) => p.name).join(', ')}</Text>;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 8, paddingTop: 3 }}>
+      {people.map((p, i) =>
+        p.artistId ? (
+          <Profile key={`${p.name}-${i}`} credit={p as Credit & { artistId: string }} />
+        ) : (
+          <Text key={`${p.name}-${i}`} variant="body">
+            {p.name}
+          </Text>
+        ),
+      )}
+    </View>
   );
 }
 
@@ -30,11 +57,7 @@ function RoleRows({ credits, last }: { credits: Credit[]; last: boolean }) {
           <Text variant="caption" color="textSecondary">
             {g.role}
           </Text>
-          <Text variant="body">
-            {g.people.map((p, i) => (
-              <Person key={`${p.name}-${i}`} credit={p} last={i === g.people.length - 1} />
-            ))}
-          </Text>
+          <People people={g.people} />
         </View>
       ))}
     </View>
