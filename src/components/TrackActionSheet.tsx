@@ -1,6 +1,5 @@
 import { useState, type ReactElement } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import * as Linking from 'expo-linking';
 import { usePathname, useRouter } from 'expo-router';
 import { CircleCheck, Disc3, Download, Flag, Heart, Info, ListEnd, ListMinus, ListPlus, Radio, Share2, UserRound, CircleSlash } from 'lucide-react-native';
 import { addToQueue } from '@/audio/music/musicEngine';
@@ -20,7 +19,7 @@ import { setExcluded } from '@/taste/exclusions';
 import { useIsExcluded } from '@/store/tasteStore';
 import { showToast } from '@/store/toastStore';
 import { USES_BACKEND } from '@/api/blac';
-import { shareLink } from '@/utils/share';
+import { shareLink, webLink } from '@/utils/share';
 import { Artwork } from './Artwork';
 import { useReport } from './Report';
 import { BottomSheet } from './BottomSheet';
@@ -115,7 +114,7 @@ function TrackActionSheet({
 
   const onShare = () => {
     haptics.select();
-    const url = Linking.createURL(`/track/${track.id}`);
+    const url = webLink(`/track/${track.id}`);
     dismiss(() => {
       void shareLink(`Listen to "${track.title}" by ${artistLine(track)} on Blac`, url);
     });

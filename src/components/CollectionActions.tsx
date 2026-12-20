@@ -1,23 +1,22 @@
 import { ActivityIndicator } from 'react-native';
 import { Alert } from '@/utils/alert';
-import * as Linking from 'expo-linking';
 import { ArrowDownCircle, CheckCircle2, Download, Share2 } from 'lucide-react-native';
 import type { Track } from '@/domain/types';
 import { cancelDownload, downloadBlockReason, downloadItem } from '@/offline/downloads';
 import { useDownloadStore } from '@/store/downloadStore';
 import { haptics } from '@/utils/haptics';
-import { shareLink } from '@/utils/share';
+import { shareLink, webLink } from '@/utils/share';
 import { ActionButton, useSecondaryButton } from './DetailActions';
 
 /**
  * Share button for an artist, album, playlist, song or podcast: opens the system share sheet with a message and a link that opens it in
- * Blac (`path` such as `/album/<id>`; the app's own link scheme is added).
+ * Blac (`path` such as `/album/<id>`; the web address is added).
  */
 export function ShareLinkButton({ label, message, path }: { label: string; message: string; path: string }) {
   const button = useSecondaryButton();
   const share = () => {
     haptics.select();
-    void shareLink(message, Linking.createURL(path));
+    void shareLink(message, webLink(path));
   };
   return (
     <ActionButton label="Share" hint={label} onPress={share} icon={<Share2 size={17} color={button.ink} />} />
