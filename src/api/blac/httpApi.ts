@@ -1,5 +1,4 @@
 import { shuffled } from '@/audio/music/queue';
-import { onePerArtist } from '@/domain/onePerArtist';
 import { toReview, type WireReview } from '@/domain/review';
 import type { MoreItem, MorePage } from '@/domain/more';
 import type {
@@ -445,15 +444,15 @@ export const httpApi: BlacApi = {
 
   getRelatedAlbums: async (album) => {
     try {
-      const data = await apiRequest<{ releases: WireRelease[] }>(`/v1/releases/${encodeURIComponent(album.id)}/related`, { query: { limit: 50 } });
-      return onePerArtist(data.releases.map((r) => toAlbum(r))).slice(0, 12);
+      const data = await apiRequest<{ releases: WireRelease[] }>(`/v1/releases/${encodeURIComponent(album.id)}/related`, { query: { limit: 12 } });
+      return data.releases.map((r) => toAlbum(r));
     } catch (error) {
       if (!isMissing(error)) throw error;
       // The server has no "related" yet: releases found through songs of the same genre, then the newest ones.
       const sameGenre = album.genre ? albumsFromTracks(await httpApi.getTracksByGenre(album.genre).catch(() => [])) : [];
       const newest = await httpApi.getNewReleaseAlbums().catch(() => []);
       const seen = new Set<string>([album.id]);
-      return onePerArtist([...sameGenre, ...newest].filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)))).slice(0, 12);
+      return [...sameGenre, ...newest].filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true))).slice(0, 12);
     }
   },
 
@@ -711,7 +710,7 @@ export const httpApi: BlacApi = {
       }
       case 'related-albums': {
         const data = await apiRequest<{ releases: WireRelease[] }>(`/v1/releases/${id}/related`, { query: { limit: 50 } });
-        return { items: onePerArtist(data.releases.map((r) => toAlbum(r))).map((album) => ({ kind: 'album', album })), next: null };
+        return { items: data.releases.map((r) => ({ kind: 'album', album: toAlbum(r) })), next: null };
       }
     }
   },
