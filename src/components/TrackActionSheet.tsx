@@ -114,10 +114,9 @@ function TrackActionSheet({
 
   const onShare = () => {
     haptics.select();
-    const url = webLink(`/track/${track.id}`);
-    dismiss(() => {
-      void shareLink(`Listen to "${track.title}" by ${artistLine(track)} on Blac`, url);
-    });
+    // The share sheet opens over this menu, which closes afterwards: iPhone drops a sheet asked for while the menu is
+    // still sliding away.
+    void shareLink(`Listen to "${track.title}" by ${artistLine(track)} on Blac`, webLink(`/track/${track.id}`)).then(() => dismiss());
   };
 
   const onArtist = () => {
@@ -264,7 +263,7 @@ function TrackActionSheet({
 
         <MenuGroup>
           <MenuRow icon={<Share2 size={ICON} color={iconColor} />} label="Share" onPress={onShare} />
-          {USES_BACKEND ? <MenuRow icon={<Flag size={ICON} color={iconColor} />} label="Report" onPress={() => dismiss(() => report('track', track.id, 'this song'))} /> : null}
+          {USES_BACKEND ? <MenuRow icon={<Flag size={ICON} color={iconColor} />} label="Report" onPress={() => dismiss(() => setTimeout(() => report('track', track.id, 'this song'), 350))} /> : null}
         </MenuGroup>
       </ScrollView>
     </View>

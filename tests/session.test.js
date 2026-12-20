@@ -20,7 +20,7 @@ test("Google's and YouTube's answers are not opened as screens; other links are"
   const { redirectSystemPath } = makeLoader()('app/+native-intent');
   assert.strictEqual(redirectSystemPath({ path: 'blacmusic://auth/google?status=ok&code=x', initial: false }), null);
   assert.strictEqual(redirectSystemPath({ path: 'blacmusic://youtube/connected?status=ok', initial: true }), '/');
-  for (const path of ['blac://album/alb_1', '/auth/google-news', 'blacmusic://auth/googleplus']) {
+  for (const path of ['blac://settings', '/auth/google-news', 'blacmusic://auth/googleplus']) {
     assert.strictEqual(redirectSystemPath({ path, initial: false }), path);
   }
 });

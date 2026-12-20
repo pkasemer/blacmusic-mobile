@@ -30,6 +30,15 @@ const moreListId = (_name: string, params: Record<string, unknown>) => `more/${S
 const collectionId = (_name: string, params: Record<string, unknown>) => `collection/${String(params.id)}`;
 
 /**
+ * A page opened from outside (a shared link) still has its tab's own screen underneath, with a way back to it.
+ */
+export const unstable_settings = {
+  anchor: 'index',
+  search: { anchor: 'search' },
+  library: { anchor: 'library' },
+};
+
+/**
  * One navigation stack per tab (Home, Search, Library). The artist, album, track and podcast pages are shared:
  * this file is used by all three tabs, and each stack starts on its own main screen (`index`, `search` or
  * `library`), because fixed screens come before `[id]` pages. Pushing a page here keeps the native tab bar and
