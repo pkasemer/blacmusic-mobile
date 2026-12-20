@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -186,6 +187,8 @@ function AppShell() {
       <Toast />
       <AndroidDialogs />
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      {/* Android's own buttons: white over anything dark (the first screens, the full player, the dark theme). */}
+      <NavigationBar style={!inApp || playerOpen || isDark ? 'light' : 'dark'} />
     </>
   );
 }

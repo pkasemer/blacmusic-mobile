@@ -48,6 +48,12 @@
       "expo-apple-authentication",
       "@bacons/apple-targets",
       [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#BB88FF",
