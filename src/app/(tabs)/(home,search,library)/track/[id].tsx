@@ -148,7 +148,8 @@ export default function TrackScreen() {
         </DetailHero>
 
         <DetailActions
-          items={[track, ...others]}
+          // The song alone: what follows comes from autoplay, which mixes artists. The artist's own songs are listed below.
+          items={[track]}
           source={{ type: 'song', id: track.id, name: track.title }}
           currentId={track.id}
           // Like sits beside Play; the rest are in More.
