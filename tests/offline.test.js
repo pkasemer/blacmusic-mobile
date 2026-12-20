@@ -73,3 +73,9 @@ test('one lost request does not put the app offline; two unanswered checks do, a
   assert.deepStrictEqual(changes, [false, true]);
   watch.stop();
 });
+
+test('a download is found by its file name after an update moves the app folder', () => {
+  const { fileNameOf } = load('offline/downloadPaths');
+  assert.strictEqual(fileNameOf('file:///var/mobile/Containers/Data/Application/OLD-UUID/Documents/blac-downloads/trk_1.mp3'), 'trk_1.mp3');
+  assert.strictEqual(fileNameOf('file:///data/user/0/app/files/blac-downloads/a%20b.m4a'), 'a b.m4a');
+});

@@ -3,6 +3,7 @@ import { blacApi } from '@/api/blac';
 import { cacheImage } from '@/cache/imageCache';
 import type { DownloadItem, Playable } from '@/domain/types';
 import { useDownloadStore } from '@/store/downloadStore';
+import { fileNameOf } from './downloadPaths';
 import { useLikesDownloadStore } from '@/store/likesDownloadStore';
 import { haptics } from '@/utils/haptics';
 
@@ -159,7 +160,7 @@ function deleteFileFor(id: string) {
   const uri = store().items[id]?.localUri;
   if (!uri) return;
   try {
-    const file = new File(uri);
+    const file = new File(folder(), fileNameOf(uri));
     if (file.exists) file.delete();
   } catch {
     // Already gone.
@@ -168,7 +169,8 @@ function deleteFileFor(id: string) {
 
 /**
  * Call once at start-up: downloads that were interrupted by the app closing cannot resume (the transfer is
- * gone), so mark them failed and let the user retry. Also drops records whose file has disappeared.
+ * gone), so mark them failed and let the user retry. Points records at the folder's present address, and drops those
+ * whose file has disappeared.
  */
 export function reconcileDownloads() {
   const { items, patch, remove } = store();
@@ -177,7 +179,10 @@ export function reconcileDownloads() {
       patch(d.id, { state: 'failed' });
     } else if (d.state === 'done' && d.localUri) {
       try {
-        if (!new File(d.localUri).exists) remove(d.id);
+        const file = new File(folder(), fileNameOf(d.localUri));
+        if (!file.exists) remove(d.id);
+        // The app was updated and its folder moved: the file is still there, at a new address.
+        else if (file.uri !== d.localUri) patch(d.id, { localUri: file.uri });
       } catch {
         remove(d.id);
       }
