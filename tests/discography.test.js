@@ -28,3 +28,9 @@ test('a release says what it is, its year and how many songs', () => {
 test('a song on two releases is heard once', () => {
   assert.deepStrictEqual(eachSongOnce([[{ id: '1' }, { id: '2' }], [{ id: '2' }, { id: '3' }]]).map((t) => t.id), ['1', '2', '3']);
 });
+
+test('related releases show one per artist, the closest first', () => {
+  const { onePerArtist } = require('./load')()('domain/onePerArtist');
+  const r = (id, artistId) => ({ id, artistId });
+  assert.deepStrictEqual(onePerArtist([r(1, 'a'), r(2, 'b'), r(3, 'a'), r(4, 'c'), r(5, 'b')]).map((x) => x.id), [1, 2, 4]);
+});
