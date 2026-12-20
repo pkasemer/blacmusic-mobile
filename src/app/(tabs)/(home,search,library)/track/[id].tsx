@@ -4,10 +4,11 @@ import Animated from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, Disc3, ListEnd, ListPlus, UserRound } from 'lucide-react-native';
-import { useArtistTracks, useTrack } from '@/api/blac/queries';
+import { useAlbum, useArtistTracks, useRelatedAlbums, useTrack } from '@/api/blac/queries';
 import { useTrackCredits } from '@/api/blac/credits';
 import { DetailSkeleton } from '@/components/DetailSkeleton';
-import { TrackRowsSkeleton } from '@/components/Skeleton';
+import { LoadingShelf, TrackRowsSkeleton } from '@/components/Skeleton';
+import { AlbumShelf } from '@/components/MusicShelf';
 import { CreditsSection } from '@/components/CreditsSection';
 import { addToQueue, playQueue } from '@/audio/music/musicEngine';
 import { formatTime } from '@/audio/music/queue';
@@ -95,6 +96,9 @@ export default function TrackScreen() {
   const query = useTrack(id);
   const track = query.data;
   const more = useArtistTracks(track?.artistId ?? '');
+  // Releases like the one this song is from.
+  const release = useAlbum(track?.releaseId ?? '').data?.album;
+  const related = useRelatedAlbums(release);
   const cover = useHeroCoverSize();
   const [adding, setAdding] = useState(false);
   const credits = useTrackCredits(id);
@@ -205,6 +209,8 @@ export default function TrackScreen() {
             </View>
           </View>
         ) : null}
+
+        {related.isLoading ? <LoadingShelf /> : release ? <AlbumShelf title="Related releases" albums={related.data} more={{ list: 'related-albums', ref: release.id }} /> : null}
       </Animated.ScrollView>
       <AddToPlaylistSheet track={adding ? track : null} onClose={() => setAdding(false)} />
       {menu.sheet}
