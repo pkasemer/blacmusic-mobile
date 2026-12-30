@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useMusicStore } from '@/store/musicStore';
 import { useSleepStore } from '@/store/sleepStore';
-import { getPlaylist, pauseMusic } from './music/musicEngine';
+import { getPlaylist, matchedVolume, pauseMusic } from './music/musicEngine';
 
 const TICK_MS = 1000;
 const FADE_MS = 10_000;
@@ -14,7 +14,7 @@ let fading = false;
 /** Fade for music and podcasts: lowers the playlist volume, pauses, then restores the volume. */
 function fadeOutAndPauseMusic() {
   const player = getPlaylist();
-  const restore = player.volume;
+  // Back to the song's own matched volume, not full: it may change during the fade.
   fading = true;
   const startedAt = Date.now();
   const timer = setInterval(() => {
@@ -22,15 +22,15 @@ function fadeOutAndPauseMusic() {
     if (!useMusicStore.getState().playing) {
       clearInterval(timer);
       fading = false;
-      player.volume = restore;
+      player.volume = matchedVolume();
       return;
     }
     const progress = useSettingsStore.getState().sleepFadeOut ? Math.min(1, (Date.now() - startedAt) / FADE_MS) : 1;
-    player.volume = restore * (1 - progress);
+    player.volume = matchedVolume() * (1 - progress);
     if (progress >= 1) {
       clearInterval(timer);
       pauseMusic();
-      player.volume = restore;
+      player.volume = matchedVolume();
       fading = false;
     }
   }, FADE_STEP_MS);

@@ -18,6 +18,9 @@ interface SettingsState {
   setPushOptOut: (value: boolean) => void;
   /** Lower the volume gradually before the sleep timer stops playback. */
   sleepFadeOut: boolean;
+  /** Even out the loudness of songs, using the server's per-song gain. */
+  normalizeVolume: boolean;
+  setNormalizeVolume: (value: boolean) => void;
   /** Music streaming quality: low data (48 kbps), standard (128) or high (256). */
   streamQuality: StreamQuality;
   /** Show the English lines under lyrics that have them. */
@@ -41,6 +44,8 @@ export const useSettingsStore = create<SettingsState>()(
       pushOptOut: false,
       setPushOptOut: (pushOptOut) => set({ pushOptOut }),
       sleepFadeOut: true,
+      normalizeVolume: true,
+      setNormalizeVolume: (normalizeVolume) => set({ normalizeVolume }),
       streamQuality: 'medium',
       showTranslations: true,
       setShowTranslations: (showTranslations) => set({ showTranslations }),

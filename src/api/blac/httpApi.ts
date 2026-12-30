@@ -47,6 +47,7 @@ interface WireTrack {
   genre?: string;
   downloadable?: boolean;
   loudnessLufs?: number | null;
+  gainDb?: number | null;
   artistImageUrl?: string | null;
   releaseDate?: string;
   publishedAt?: string;
@@ -150,6 +151,7 @@ const toTrack = (t: WireTrack): Track => ({
   genre: t.genre,
   downloadable: t.downloadable ?? true,
   loudnessLufs: t.loudnessLufs ?? null,
+  gainDb: t.gainDb ?? null,
   artistImageUrl: reachable(t.artistImageUrl),
   releaseDate: t.releaseDate ?? t.publishedAt,
 });

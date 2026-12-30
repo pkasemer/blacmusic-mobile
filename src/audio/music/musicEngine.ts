@@ -8,6 +8,7 @@ import { localUriFor } from '@/store/downloadStore';
 import { isOffline, useNetworkStore } from '@/network/network';
 import { useMusicStore } from '@/store/musicStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { volumeForGain } from './loudness';
 import { useSweeperStore } from '@/store/sweeperStore';
 import { showToast } from '@/store/toastStore';
 import { haptics } from '@/utils/haptics';
@@ -602,6 +603,13 @@ function watchConnection() {
   });
 }
 
+/** The volume the song now playing should have, to sound as loud as the others (1 when it can't be told). */
+export function matchedVolume(): number {
+  const { active, queue, index } = useMusicStore.getState();
+  const item = active ? queue[index] : undefined;
+  return volumeForGain(item?.kind === 'track' ? item.gainDb : null, useSettingsStore.getState().normalizeVolume);
+}
+
 /** The one playlist player, created on first use. */
 export function getPlaylist(): AudioPlaylist {
   if (playlist) return playlist;
@@ -610,6 +618,16 @@ export function getPlaylist(): AudioPlaylist {
   // So a TV chosen for AirPlay gets the sound, rather than sitting on "loading".
   keepPlaybackOnPhone(created);
   watchConnection();
+  // Songs were recorded at different loudness: the volume follows the song that is playing, and the setting.
+  const matchVolume = () => {
+    created.volume = matchedVolume();
+  };
+  useMusicStore.subscribe((state, previous) => {
+    if (state.active !== previous.active || state.queue[state.index] !== previous.queue[previous.index]) matchVolume();
+  });
+  useSettingsStore.subscribe((state, previous) => {
+    if (state.normalizeVolume !== previous.normalizeVolume) matchVolume();
+  });
 
   // The native side moved to another track (finished, or next/previous from the lock screen).
   created.addListener('trackChanged', ({ currentIndex }) => {

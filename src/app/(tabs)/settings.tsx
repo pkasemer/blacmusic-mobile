@@ -254,6 +254,7 @@ function PlaybackGroup() {
     <>
       <SettingsGroup title="Playback">
         <SettingsRow icon={{ Icon: Waves }} title="Music quality" value={QUALITY_LABEL[s.streamQuality]} chevron onPress={pickQuality} />
+        <SettingsSwitchRow icon={{ Icon: Volume2 }} title="Normalize volume" subtitle="Play songs at about the same loudness." value={s.normalizeVolume} onChange={s.setNormalizeVolume} />
         <SettingsRow
           icon={{ Icon: Timer }}
           title="Sleep timer"

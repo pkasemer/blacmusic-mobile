@@ -66,6 +66,8 @@ export interface Track {
   downloadable: boolean;
   /** Measured loudness, to match volume between tracks. */
   loudnessLufs?: number | null;
+  /** Decibels to add (or take off, when negative) so this song is about as loud as the rest. Absent: not measured. */
+  gainDb?: number | null;
   /** When the release went public (ISO date). */
   releaseDate?: string;
   /**
