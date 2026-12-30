@@ -20,6 +20,9 @@ interface SettingsState {
   sleepFadeOut: boolean;
   /** Even out the loudness of songs, using the server's per-song gain. */
   normalizeVolume: boolean;
+  /** Seconds the end of one song and the start of the next overlap and fade; 0 is off. */
+  crossfadeSec: number;
+  setCrossfadeSec: (value: number) => void;
   setNormalizeVolume: (value: boolean) => void;
   /** Music streaming quality: low data (48 kbps), standard (128) or high (256). */
   streamQuality: StreamQuality;
@@ -45,6 +48,8 @@ export const useSettingsStore = create<SettingsState>()(
       setPushOptOut: (pushOptOut) => set({ pushOptOut }),
       sleepFadeOut: true,
       normalizeVolume: true,
+      crossfadeSec: 0,
+      setCrossfadeSec: (crossfadeSec) => set({ crossfadeSec }),
       setNormalizeVolume: (normalizeVolume) => set({ normalizeVolume }),
       streamQuality: 'medium',
       showTranslations: true,

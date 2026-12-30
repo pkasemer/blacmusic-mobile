@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-
 import { Alert } from '@/utils/alert';
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ArrowDownToLine, Bell, FileText, HardDrive, History, Info, Mail, Mic, Moon, MoonStar, ShieldCheck, SlidersHorizontal, Smartphone, Sun, Timer, Volume2, VolumeX, Waves, type LucideIcon, Image as ImageIcon, Music, Upload } from 'lucide-react-native';
+import { ArrowDownToLine, Bell, Blend, FileText, HardDrive, History, Info, Mail, Mic, Moon, MoonStar, ShieldCheck, SlidersHorizontal, Smartphone, Sun, Timer, Volume2, VolumeX, Waves, type LucideIcon, Image as ImageIcon, Music, Upload } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PHOTO_SENT } from '@/domain/review';
 import { clearImageCache, formatBytes, getCacheStats, type CacheStats } from '@/cache/imageCache';
@@ -12,6 +12,8 @@ import { Avatar } from '@/components/Avatar';
 import { DeleteAccountSheet } from '@/components/DeleteAccountSheet';
 import { presetLabel } from '@/components/SleepTimerSheet';
 import { SettingsGroup, SettingsRow, SettingsSwitchRow, chooseOne, useGroupedColors } from '@/components/SettingsList';
+import { StepSlider } from '@/components/StepSlider';
+import { MAX_CROSSFADE_SEC } from '@/audio/music/crossfade';
 import { TabScreen } from '@/components/TabScreen';
 import { Text } from '@/components/Text';
 import { USES_BACKEND, authApi, type StreamQuality } from '@/api/blac';
@@ -255,6 +257,15 @@ function PlaybackGroup() {
       <SettingsGroup title="Playback">
         <SettingsRow icon={{ Icon: Waves }} title="Music quality" value={QUALITY_LABEL[s.streamQuality]} chevron onPress={pickQuality} />
         <SettingsSwitchRow icon={{ Icon: Volume2 }} title="Normalize volume" subtitle="Play songs at about the same loudness." value={s.normalizeVolume} onChange={s.setNormalizeVolume} />
+        <SettingsRow
+          icon={{ Icon: Blend }}
+          title="Crossfade"
+          subtitle="Songs fade into each other. Only for songs saved on your phone, so it starts at once."
+          value={s.crossfadeSec > 0 ? `${s.crossfadeSec} s` : 'Off'}
+        />
+        <View style={{ paddingHorizontal: 27, paddingBottom: 8 }}>
+          <StepSlider label="Crossfade, in seconds" value={s.crossfadeSec} max={MAX_CROSSFADE_SEC} onChange={s.setCrossfadeSec} />
+        </View>
         <SettingsRow
           icon={{ Icon: Timer }}
           title="Sleep timer"

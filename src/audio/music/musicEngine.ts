@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { Alert } from '@/utils/alert';
-import { createAudioPlaylist, type AudioPlaylist, type AudioSource as ExpoAudioSource } from 'expo-audio';
+import { createAudioPlayer, createAudioPlaylist, type AudioPlayer, type AudioPlaylist, type AudioSource as ExpoAudioSource } from 'expo-audio';
 import { artistLine } from '@/domain/artists';
 import { blacApi } from '@/api/blac';
 import type { Playable, Track } from '@/domain/types';
@@ -9,6 +9,7 @@ import { isOffline, useNetworkStore } from '@/network/network';
 import { useMusicStore } from '@/store/musicStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { volumeForGain } from './loudness';
+import { crossfadeLength, fadeLevels } from './crossfade';
 import { useSweeperStore } from '@/store/sweeperStore';
 import { showToast } from '@/store/toastStore';
 import { haptics } from '@/utils/haptics';
@@ -518,6 +519,151 @@ function endOfHeldSong() {
   player.play();
 }
 
+// ---- Crossfade ---------------------------------------------------------------------------------------
+
+/**
+ * While two songs overlap: the native playlist is still on the first (fading out) and a second player plays the next
+ * song, saved on the phone, from its start (fading in). Once the first is silent the playlist moves to the next song,
+ * to the same place, and takes over from the second player at once.
+ */
+type Fade = {
+  helper: AudioPlayer;
+  from: Playable;
+  next: Playable;
+  nextIndex: number;
+  seconds: number;
+  /** When the next song was heard to start; 0 until then. */
+  startedAt: number;
+  createdAt: number;
+  /** Where the playlist was when the fade began, and when: to notice a seek. */
+  mainAt: number;
+  clock: number;
+  handingOver: boolean;
+  timer: ReturnType<typeof setInterval>;
+};
+let fade: Fade | null = null;
+
+const volumeOf = (item: Playable) => volumeForGain(item.kind === 'track' ? item.gainDb : null, useSettingsStore.getState().normalizeVolume);
+
+/** Starts the fade into the next song when the playing one is that close to its end, if all is as it needs to be. */
+function startCrossfadeIfDue(positionSec: number, durationSec: number) {
+  const setting = useSettingsStore.getState().crossfadeSec;
+  if (fade || !setting) return;
+  const { active, queue, index, repeat, sweeper } = useMusicStore.getState();
+  if (!active || sweeper || held || switching || pausedHere || repeat === 'one') return;
+  const item = queue[index];
+  const next = queue[index + 1];
+  if (!isSong(item) || !isSong(next) || !(durationSec > 0)) return;
+  // Only a song already on the phone starts at once and can be faded in.
+  const uri = nativeUri.get(next);
+  if (!uri?.startsWith('file:')) return;
+  const player = getPlaylist();
+  if (player.currentIndex !== index || player.trackCount <= index + 1) return;
+  const left = durationSec - positionSec;
+  const seconds = crossfadeLength(setting, left, durationSec, next.durationSec ?? 0);
+  if (seconds <= 0 || left > seconds + 0.6) return;
+  // A sweeper between the two songs means they do not run into each other.
+  const { config, songs: counted } = useSweeperStore.getState();
+  if (isDue(counted + (songs.hasCounted(item) ? 0 : 1), config.everySongs) && nextSweeper() !== null) return;
+  let helper: AudioPlayer;
+  try {
+    helper = createAudioPlayer({ uri }, { updateInterval: 250, keepAudioSessionActive: true, allowsExternalPlayback: false });
+    helper.volume = 0;
+    helper.play();
+  } catch {
+    return;
+  }
+  const now = Date.now();
+  fade = {
+    helper,
+    from: item,
+    next,
+    nextIndex: index + 1,
+    seconds,
+    startedAt: 0,
+    createdAt: now,
+    mainAt: positionSec,
+    clock: now,
+    handingOver: false,
+    timer: setInterval(stepCrossfade, 100),
+  };
+}
+
+function releaseHelper(helper: AudioPlayer) {
+  try {
+    helper.pause();
+    helper.remove();
+  } catch {
+    // Already gone.
+  }
+}
+
+/** Ends a fade that cannot go on (a pause, a skip, a seek): the song playing goes on, at its own volume. */
+function abortCrossfade() {
+  const f = fade;
+  if (!f) return;
+  clearInterval(f.timer);
+  fade = null;
+  releaseHelper(f.helper);
+  if (playlist) playlist.volume = matchedVolume();
+}
+
+function stepCrossfade() {
+  const f = fade;
+  if (!f || f.handingOver) return;
+  const state = useMusicStore.getState();
+  const player = getPlaylist();
+  const unchanged =
+    state.active && !state.sweeper && !held && state.queue[state.index] === f.from && state.queue[state.index + 1] === f.next && player.currentIndex === state.index;
+  if (!unchanged || !player.playing) {
+    abortCrossfade();
+    return;
+  }
+  const now = Date.now();
+  if (!f.startedAt) {
+    // The fade begins once the next song is really playing.
+    if (f.helper.playing) {
+      f.startedAt = now;
+      f.mainAt = player.currentTime;
+      f.clock = now;
+    } else if (now - f.createdAt > 3000) abortCrossfade();
+    return;
+  }
+  // The playing song jumped (a seek): leave it as it is.
+  if (Math.abs(player.currentTime - (f.mainAt + (now - f.clock) / 1000)) > 1.5) {
+    abortCrossfade();
+    return;
+  }
+  const progress = Math.min(1, (now - f.startedAt) / (f.seconds * 1000));
+  const levels = fadeLevels(progress);
+  player.volume = volumeOf(f.from) * levels.out;
+  f.helper.volume = volumeOf(f.next) * levels.in;
+  if (progress >= 1) void finishCrossfade(f);
+}
+
+/** The first song is silent: the playlist moves to the next one, where the second player has got to, and takes over. */
+async function finishCrossfade(f: Fade) {
+  if (f.handingOver) return;
+  f.handingOver = true;
+  clearInterval(f.timer);
+  const player = getPlaylist();
+  try {
+    player.volume = 0;
+    player.skipTo(f.nextIndex);
+    await player.seekTo(f.helper.currentTime + 0.12);
+    if (!player.playing) player.play();
+    // The playlist speaks for itself once it is heard to play; a moment's grace at most.
+    for (let waited = 0; !player.playing && waited < 800; waited += 40) await new Promise((resolve) => setTimeout(resolve, 40));
+    if (Math.abs(player.currentTime - f.helper.currentTime) > 0.15) await player.seekTo(f.helper.currentTime + 0.1);
+  } catch {
+    // Whatever came of it, the next song carries on from the playlist below.
+  }
+  if (fade === f) fade = null;
+  player.volume = volumeOf(f.next);
+  f.helper.volume = 0;
+  setTimeout(() => releaseHelper(f.helper), 300);
+}
+
 // ---- Carrying on after a lost connection ------------------------------------------------------------
 
 function clearStall() {
@@ -623,6 +769,8 @@ export function getPlaylist(): AudioPlaylist {
   watchConnection();
   // Songs were recorded at different loudness: the volume follows the song that is playing, and the setting.
   const matchVolume = () => {
+    // A crossfade sets the volumes itself.
+    if (fade) return;
     created.volume = matchedVolume();
   };
   useMusicStore.subscribe((state, previous) => {
@@ -668,7 +816,10 @@ export function getPlaylist(): AudioPlaylist {
     if (!switching && created.currentIndex === state.index && item) {
       countIf(songs.tick(isSong(item) ? item : null, status.playing, status.currentTime, item.durationSec ?? 0, Date.now()));
       if (status.didJustFinish) countIf(songs.finished());
-      else if (status.playing) holdForSweeper(status.currentTime, status.duration);
+      else if (status.playing) {
+        holdForSweeper(status.currentTime, status.duration);
+        startCrossfadeIfDue(status.currentTime, status.duration);
+      }
     }
     if (status.didJustFinish && held) {
       endOfHeldSong();
