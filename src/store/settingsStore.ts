@@ -22,6 +22,9 @@ interface SettingsState {
   normalizeVolume: boolean;
   /** Seconds the end of one song and the start of the next overlap and fade; 0 is off. */
   crossfadeSec: number;
+  /** When the queue runs out, keep going with songs like the last one. */
+  autoplay: boolean;
+  setAutoplay: (value: boolean) => void;
   setCrossfadeSec: (value: number) => void;
   setNormalizeVolume: (value: boolean) => void;
   /** Music streaming quality: low data (48 kbps), standard (128) or high (256). */
@@ -49,6 +52,8 @@ export const useSettingsStore = create<SettingsState>()(
       sleepFadeOut: true,
       normalizeVolume: true,
       crossfadeSec: 0,
+      autoplay: true,
+      setAutoplay: (autoplay) => set({ autoplay }),
       setCrossfadeSec: (crossfadeSec) => set({ crossfadeSec }),
       setNormalizeVolume: (normalizeVolume) => set({ normalizeVolume }),
       streamQuality: 'medium',

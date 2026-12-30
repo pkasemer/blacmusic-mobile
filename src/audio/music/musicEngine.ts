@@ -1048,7 +1048,7 @@ function lastSong(): Track | null {
 /** Next on the last song, before autoplay has looked: look now, and move on when there is something to move to. */
 function skipIntoAutoplay() {
   const reference = lastSong();
-  if (!reference) return;
+  if (!reference || !useSettingsStore.getState().autoplay) return;
   wantedNext = reference;
   if (useMusicStore.getState().findingMore) return;
   autoplayAsked.delete(reference);
@@ -1063,7 +1063,7 @@ function skipIntoAutoplay() {
  */
 async function keepGoing() {
   const reference = lastSong();
-  if (!reference || autoplayAsked.has(reference) || Date.now() < autoplayRetryAt) return;
+  if (!reference || !useSettingsStore.getState().autoplay || autoplayAsked.has(reference) || Date.now() < autoplayRetryAt) return;
   autoplayAsked.add(reference);
   const asked = session;
   const stillLast = () => asked === session && lastSong() === reference;
