@@ -98,6 +98,8 @@ let choosingAgain = false;
 
 /** The song Previous last took to its start, and when. */
 let restarted: { song: Playable; at: number } | null = null;
+/** Set while the app itself steps back a song, so a move to the song before that the phone made can be told apart. */
+let steppingBack = false;
 /** The listener asked for the song after the last one: move on as soon as autoplay has found one. */
 let wantedNext: Track | null = null;
 
@@ -197,7 +199,8 @@ function metadataFor(item: Playable) {
 }
 
 function activateLockScreen(item: Playable) {
-  playlist?.setActiveForLockScreen(true, metadataFor(item), { showNextTrack: true, showPreviousTrack: true });
+  // Not a live stream: the lock screen shows the progress bar and lets people drag it.
+  playlist?.setActiveForLockScreen(true, metadataFor(item), { showNextTrack: true, showPreviousTrack: true, isLiveStream: false });
 }
 
 /**
@@ -633,6 +636,22 @@ export function getPlaylist(): AudioPlaylist {
   created.addListener('trackChanged', ({ currentIndex }) => {
     // Events arrive a moment late: one left over from a queue that has since been replaced is ignored.
     if (created.trackCount !== useMusicStore.getState().queue.length || created.currentIndex !== currentIndex) return;
+    const own = steppingBack;
+    steppingBack = false;
+    const now = useMusicStore.getState();
+    // Previous on the lock screen or a headset goes to the song before, even well into this one. As in the app, the
+    // first press starts the song again, and another soon after goes back.
+    if (!own && !now.sweeper && currentIndex === now.index - 1) {
+      const current = now.queue[now.index];
+      const again = restarted?.song === current && Date.now() - restarted.at < PREVIOUS_AGAIN_MS;
+      if (!again) {
+        restarted = { song: current, at: Date.now() };
+        created.skipTo(now.index);
+        void created.seekTo(0);
+        return;
+      }
+      restarted = { song: now.queue[currentIndex], at: Date.now() };
+    }
     arrivedAt(currentIndex);
     emitPlayerEvent({ type: 'status' });
   });
@@ -1115,6 +1134,7 @@ export function skipToPrevious() {
   emitPlayerEvent({ type: 'leaving', reason: 'previous' });
   releaseHold();
   pauseForSweeper(state.queue[state.index - 1]);
+  steppingBack = true;
   player.previous();
 }
 
