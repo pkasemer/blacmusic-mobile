@@ -14,6 +14,8 @@ export interface Sweeper {
   id: string;
   url: string;
   durationMs: number;
+  /** Decibels to apply so it is about as loud as the songs. Absent: apply nothing. */
+  gainDb?: number;
 }
 
 export interface SweeperConfig {
@@ -26,9 +28,14 @@ export interface SweeperConfig {
 export const SWEEPER_OFF: SweeperConfig = { everySongs: 0, sweepers: [] };
 
 function readSweeper(value: unknown): Sweeper | null {
-  const { id, url, durationMs } = (value ?? {}) as Record<string, unknown>;
+  const { id, url, durationMs, gainDb } = (value ?? {}) as Record<string, unknown>;
   if (typeof id !== 'string' || !id || typeof url !== 'string' || !url) return null;
-  return { id, url, durationMs: typeof durationMs === 'number' && durationMs > 0 ? durationMs : 0 };
+  return {
+    id,
+    url,
+    durationMs: typeof durationMs === 'number' && durationMs > 0 ? durationMs : 0,
+    ...(typeof gainDb === 'number' && Number.isFinite(gainDb) ? { gainDb } : {}),
+  };
 }
 
 /**

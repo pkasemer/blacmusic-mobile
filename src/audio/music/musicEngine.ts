@@ -403,7 +403,7 @@ function startSweeper(): boolean {
   const length = sweeper.durationSec;
   useMusicStore.getState().set({ sweeper: { positionSec: 0, durationSec: length }, playing: true, buffering: false });
 
-  sweeperAudio = playSweeperAudio(sweeper.uri, {
+  sweeperAudio = playSweeperAudio(sweeper.uri, sweeper.gainDb, {
     onProgress: (positionSec, durationSec, playing) => {
       const state = useMusicStore.getState();
       if (!state.sweeper) return;

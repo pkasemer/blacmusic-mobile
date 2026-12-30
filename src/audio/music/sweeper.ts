@@ -9,6 +9,8 @@ import { createAudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
 import { API_URL, PLATFORM_HEADERS, reachable } from '@/api/blac/config';
 import { useSweeperStore } from '@/store/sweeperStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { volumeForGain } from './loudness';
 import { inTurn, readSweeperConfig, SWEEPER_OFF, type SweeperConfig } from './sweeperRules';
 
 /** The settings are asked for again after this long, when the app comes back to the front. */
@@ -75,12 +77,12 @@ export function useSweeperSettings() {
 }
 
 /** The sweeper whose turn it is, among those switched on and saved on the phone. */
-export function nextSweeper(): { id: string; uri: string; durationSec: number } | null {
+export function nextSweeper(): { id: string; uri: string; durationSec: number; gainDb?: number } | null {
   const { config, lastId } = useSweeperStore.getState();
   try {
-    for (const { id, durationMs } of inTurn(config.sweepers, lastId)) {
+    for (const { id, durationMs, gainDb } of inTurn(config.sweepers, lastId)) {
       const file = fileOf(id);
-      if (file.exists) return { id, uri: file.uri, durationSec: durationMs / 1000 };
+      if (file.exists) return { id, uri: file.uri, durationSec: durationMs / 1000, gainDb };
     }
   } catch {
     // The files cannot be looked at: no sweeper.
@@ -100,6 +102,7 @@ export interface SweeperAudio {
  */
 export function playSweeperAudio(
   uri: string,
+  gainDb: number | undefined,
   events: { onProgress: (positionSec: number, durationSec: number, playing: boolean) => void; onDone: () => void },
 ): SweeperAudio | null {
   let over = false;
@@ -118,6 +121,8 @@ export function playSweeperAudio(
     // Sound stays on the phone and goes to an AirPlay speaker from there, like the music. The audio session is kept
     // while it is paused, so it can be resumed with the app in the background.
     const player = createAudioPlayer({ uri }, { updateInterval: 250, keepAudioSessionActive: true, allowsExternalPlayback: false });
+    // As loud as the songs, like they are.
+    player.volume = volumeForGain(gainDb, useSettingsStore.getState().normalizeVolume);
 
     const watchStart = () => {
       clearTimeout(giveUp);

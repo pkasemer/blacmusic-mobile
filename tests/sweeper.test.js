@@ -84,3 +84,10 @@ test('the place that follows depends on repeat', () => {
   assert.strictEqual(placeAfter(2, 3, 'all'), 0);
   assert.strictEqual(placeAfter(1, 3, 'one'), 1);
 });
+
+test('a sweeper keeps the gain the server gives it, and only a number counts', () => {
+  const body = (gainDb) => ({ everySongs: 3, sweepers: [{ id: 'a1', url: 'https://x.test/a1.mp3', durationMs: 7000, gainDb }] });
+  assert.strictEqual(readSweeperConfig(body(-1.5)).sweepers[0].gainDb, -1.5);
+  assert.strictEqual('gainDb' in readSweeperConfig(body('loud')).sweepers[0], false);
+  assert.strictEqual('gainDb' in readSweeperConfig(body(undefined)).sweepers[0], false);
+});
